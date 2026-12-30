@@ -116,8 +116,9 @@ def _dedupe_facts(facts):
     """同日期 + 同事项 + 同照录（前 40 字）的重复记载只留第一条（抽取偶尔会把同一段抽两遍）。"""
     out, seen = [], set()
     for f in facts:
+        # 全文去空白后比对，不用 content[:40]：防止句尾「30日→90日」被前缀去重吞掉
         k = (str(f.get("date") or ""), "".join(str(f.get("item") or "").split()),
-             "".join(str(f.get("content") or "").split())[:40])
+             "".join(str(f.get("content") or "").split()))
         if k in seen:
             continue
         seen.add(k)

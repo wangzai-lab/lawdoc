@@ -17,6 +17,10 @@ import re
 import time
 
 import numpy as np
+import sys as _sys
+if os.path.dirname(os.path.abspath(__file__)) not in _sys.path:
+    _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import clause_diff  # noqa: E402
 
 import db
 import embed
@@ -336,7 +340,8 @@ JUDGE_SYS = (
     "1) same=true：时间、事件、内容实质相同（措辞或详略不同也算）；两条正文一字不差也算。\n"
     "2) same=false：不同时间、不同文书、不同条款、不同事件，只是主题相似。\n"
     "3) 日期精度不同不算冲突：一方只写到年或月、另一方写到日，只要落在同一区间就不算不同日期。\n"
-    "4) 拿不准判 false（宁缺勿滥）。\n"
+    "4) 关键数值不同一律不算同一事实：期限天数、月数、金额、比例费率、收款账号等只要数值不同（如 30日 与 90日、5% 与 3%、万分之五与千分之五），即使其余文字几乎一样，也必须判 same=false。\n"
+    "5) 拿不准判 false（宁缺勿滥）。\n"
     '只输出 JSON：{"same": true|false, "why": "不超过40字的依据"}'
 )
 
@@ -381,6 +386,12 @@ def judge_dups(cid, cf, base_url, api_key, model, pairs=None, thr=0.80, ecfg=Non
     for p in pairs:
         fa, fb = fm.get(p["a"]), fm.get(p["b"])
         if not fa or not fb:
+            continue
+        a_full = f"{fa.get('item') or ''}。{fa.get('content') or ''}"
+        b_full = f"{fb.get('item') or ''}。{fb.get('content') or ''}"
+        # 确定性数值护栏：期限/金额/比例/账号数值不相交或具体日期冲突，直接判非同一事实，不调模型
+        if clause_diff.param_conflict(a_full, b_full) or clause_diff.date_conflict(fa.get("date"), fb.get("date")):
+            out.append({**p, "same": False, "why": "期限/金额/比例/日期关键数值不一致，精确规则判非同一事实", "guarded": True})
             continue
         body = {"a": {k: fa.get(k) for k in ("fid", "date", "item", "content", "mid", "locator", "evidence_no")},
                 "b": {k: fb.get(k) for k in ("fid", "date", "item", "content", "mid", "locator", "evidence_no")}}

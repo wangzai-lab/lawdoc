@@ -214,6 +214,15 @@ button.ghost .spin{border-color:rgba(0,0,0,.15);border-top-color:var(--accent)}
 .ai-chips{padding:8px 14px;display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid var(--line)}
 .ai-foot{padding:10px 14px 14px;display:flex;gap:8px;border-top:1px solid var(--line);align-items:flex-end}
 .ai-foot textarea{flex:1;min-height:46px;resize:vertical}
+
+.cd-del{background:#fee2e2;color:#991b1b;text-decoration:line-through;padding:0 2px;border-radius:2px}
+.cd-ins{background:#dcfce7;color:#166534;padding:0 2px;border-radius:2px;font-weight:600;text-decoration:none}
+.cd-item{border:1px solid rgba(128,128,128,.25);border-radius:8px;padding:10px 12px;margin:8px 0}
+.cd-item.high{border-color:#f87171;border-left:5px solid #dc2626}
+.cd-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+@media(max-width:900px){.cd-cols{grid-template-columns:1fr}}
+.cd-box{background:var(--card2,rgba(128,128,128,.06));border:1px solid rgba(128,128,128,.15);border-radius:6px;padding:8px 10px;font-size:13px;word-break:break-word;white-space:pre-wrap}
+.cd-sel{min-width:200px;padding:6px 8px;border-radius:6px;border:1px solid rgba(128,128,128,.3);background:var(--card,#fff);color:inherit}
 </style>
 </head>
 <body>
@@ -327,6 +336,30 @@ button.ghost .spin{border-color:rgba(0,0,0,.15);border-top-color:var(--accent)}
     <div id="matView" class="hidden" style="margin-top:12px">
       <div class="row" style="justify-content:space-between"><h3 id="matViewHead" style="margin:0"></h3><button class="ghost mini" onclick="$('matView').classList.add('hidden')">收起</button></div>
       <div class="srcbox" id="matViewBox"></div>
+    </div>
+    <div style="border-top:1px solid rgba(128,128,128,.2);margin-top:18px;padding-top:12px">
+      <h3>条款精确比对 / 合同关键数字核对（纯规则逐字比对，不走大模型）</h3>
+      <p class="muted small">适合合同审查：把原合同（基准版）和对方回传稿（对照版）逐字比对，「30日改成90日」这类改动连同金额、比例、收款账号变动一起置顶标红；也可只贴一份合同生成「关键数字核对清单」，所有数值照录原文供逐项核对。中文数字与阿拉伯数字等价（三十日=30日、四万五千元=45,000元）不误报。全程 0 模型调用、不扣算力。</p>
+      <div class="grid2" style="gap:10px;margin-bottom:8px">
+        <div>
+          <div class="muted small" style="margin-bottom:4px">基准版本（原合同 / 己方稿 / 待审合同）</div>
+          <select id="cdBaseSel" class="cd-sel" style="width:100%"><option value="">（下方粘贴文本）</option></select>
+          <textarea id="cdBaseText" rows="3" placeholder="粘贴基准版本合同全文（粘贴了文本就优先用文本，否则用上方选的材料）"></textarea>
+        </div>
+        <div>
+          <div class="muted small" style="margin-bottom:4px">对照版本（对方回传 / 修订后版本）</div>
+          <select id="cdTargetSel" class="cd-sel" style="width:100%"><option value="">（下方粘贴文本）</option></select>
+          <textarea id="cdTargetText" rows="3" placeholder="粘贴对照版本合同全文"></textarea>
+        </div>
+      </div>
+      <div class="row">
+        <label class="small"><input type="checkbox" id="cdOnlyChanges" checked> 只显示有改动的条款</label>
+        <button onclick="runClauseDiff('diff')">两版精确比对</button>
+        <button class="ghost" onclick="runClauseDiff('register')" title="用「基准版本」（为空则取「对照版本」）生成单份合同全部期限/金额/比例照录清单">生成单份关键数字清单</button>
+        <button class="ghost" onclick="exportClauseDiffHtml()">下载 HTML 报告</button>
+      </div>
+      <div id="cdStatus" class="muted small" style="margin-top:8px"></div>
+      <div id="cdResult" style="margin-top:8px"></div>
     </div>
   </div>
 
@@ -559,7 +592,7 @@ async function api(path,opt={},_retry=true){
   if(r.status===401&&_retry&&path!='/api/auth/sso'){
     if(await ssoLogin())return api(path,opt,false);   // 易佳智点登录态过期：静默重登一次
   }
-  if(!r.ok)throw new Error((data&&data.detail)||data||('HTTP '+r.status));
+  if(!r.ok){const d=data&&data.detail;throw new Error(typeof d==='string'?d:(d?JSON.stringify(d):(typeof data==='string'&&data?data:'HTTP '+r.status)));}
   return data;
 }
 function setToken(t,u){T=t;localStorage.setItem('ld_token',t);USER=u;}
@@ -695,6 +728,7 @@ async function refreshCase(id){
   CASE=await api('/api/cases/'+id);
   $('cvTitle').textContent=CASE.case.title;$('cvDomain').textContent=CASE.domain.label;$('factN').textContent=CASE.casefile?('('+((CASE.casefile.facts||[]).length)+')'):'';
   $('matList').innerHTML=CASE.materials.map(m=>`<tr><td>${m.id}</td><td>${esc(m.name)}</td><td>${m.chars}</td><td><button class="ghost mini" onclick="viewMaterial(${m.id})">原文</button> <button class="ghost mini" onclick="delMaterial(${m.id})">删除</button></td></tr>`).join('')||'<tr><td colspan="4" class="muted">还没有材料</td></tr>';
+  if(typeof refreshCdSels==='function')refreshCdSels();
   renderModelSel();
   $('docChips').innerHTML=CASE.domain.docs.map(d=>`<label class="chip"><input type="checkbox" class="docbox" value="${d}" checked>${esc(CASE.doc_labels[d]||d)}</label>`).join('');
   renderOpts();
@@ -1177,6 +1211,122 @@ async function saveAiCfg(btn){
 }
 
 boot();
+</script>
+
+<script>
+function refreshCdSels(){
+  if(!$('cdBaseSel')||!CASE)return;
+  const mats=CASE.materials||[];
+  [['cdBaseSel','cdBaseText'],['cdTargetSel','cdTargetText']].forEach(([sid])=>{
+    const sel=$(sid), prev=sel.value;
+    sel.innerHTML='<option value="">（下方粘贴文本）</option>'+mats.map(m=>`<option value="${m.id}">材料 ${m.id} · ${esc(m.name)}（${m.chars}字）</option>`).join('');
+    if(prev && mats.some(m=>String(m.id)===String(prev)))sel.value=prev;
+  });
+}
+function _cdPayload(){
+  const bsel=$('cdBaseSel'), tsel=$('cdTargetSel');
+  const blabel=bsel.value?bsel.options[bsel.selectedIndex].textContent:'基准粘贴文本';
+  const tlabel=tsel.value?tsel.options[tsel.selectedIndex].textContent:'对照粘贴文本';
+  return {
+    base_mid:bsel.value?Number(bsel.value):null, base_text:$('cdBaseText').value, base_label:blabel,
+    target_mid:tsel.value?Number(tsel.value):null, target_text:$('cdTargetText').value, target_label:tlabel,
+    only_changes:false
+  };
+}
+function _cdStatusTag(st){
+  return {unchanged:'未改动',changed:'有修改',added:'对照版新增',deleted:'基准有 / 对照已删'}[st]||st;
+}
+function renderClauseDiffResult(r){
+  const only=$('cdOnlyChanges').checked;
+  const box=$('cdResult');
+  if(r.mode==='register'){
+    const c=r.counts;
+    let h=`<div class="row" style="margin-bottom:8px"><span class="chip">共 ${c.total_clauses} 段</span><span class="chip">列出 ${c.listed_clauses} 条相关条款</span><span class="chip">涉支付 ${c.payment_related_clauses} 条</span><span class="chip">数值出现 ${c.param_occurrences} 次</span></div>`;
+    h+=`<div class="muted small" style="margin-bottom:8px">下面数值均从原文直接截取（未改写），右侧为去空白后的条款原文照录，供逐项核对。</div>`;
+    h+=`<table><thead><tr><th>#</th><th>条款</th><th>提取的数值（原样）</th><th>条款原文（照录）</th></tr></thead><tbody>`;
+    for(const row of r.rows){
+      const tag=row.payment_related?'<span style="color:#b91c1c;font-weight:700">［涉支付］</span> ':'';
+      h+=`<tr><td>${row.seq}</td><td>${esc(row.clause_label)}${tag}</td><td>${esc(row.param_text)}</td><td>${row.verbatim_html}</td></tr>`;
+    }
+    h+='</tbody></table>';
+    box.innerHTML=h;
+    return;
+  }
+  const c=r.counts;
+  let h=`<div class="row" style="gap:8px;margin-bottom:10px;flex-wrap:wrap">`+
+    `<span class="chip">基准 ${c.base_clauses} 段</span><span class="chip">对照 ${c.target_clauses} 段</span>`+
+    `<span class="chip">未变 ${c.unchanged}</span><span class="chip">修改 ${c.changed}</span>`+
+    `<span class="chip">新增 ${c.added}</span><span class="chip">删除 ${c.deleted}</span>`+
+    `<span class="chip" style="background:#fee2e2;color:#991b1b;font-weight:700">关键数值/日期变动 ${c.param_change_entries} 项</span></div>`;
+  if(r.param_changes.length){
+    h+=`<div style="border:1px solid #fca5a5;background:rgba(254,226,226,.35);border-radius:8px;padding:10px 12px;margin-bottom:12px">`+
+      `<div style="color:#b91c1c;font-weight:700;margin-bottom:6px">关键数值 / 日期变动一览（置顶，不用逐页找）</div>`+
+      `<table><thead><tr><th>条款</th><th>参数类型</th><th>基准版</th><th>对照版</th><th>关联</th></tr></thead><tbody>`;
+    for(const pc of r.param_changes){
+      h+=`<tr><td>${esc(pc.clause)}</td><td>${esc(pc.label)}</td><td style="color:#b91c1c;text-decoration:line-through;font-weight:700">${esc(pc.old)}</td><td style="color:#b91c1c;font-weight:700">${esc(pc.new)}</td><td>${pc.payment_related?'付款/结算相关':''}</td></tr>`;
+    }
+    h+='</tbody></table></div>';
+  } else if(c.changed===0 && c.added===0 && c.deleted===0){
+    h+=`<div class="muted" style="margin-bottom:10px">两版文本未发现非空白字符差异，关键数值完全一致。</div>`;
+  } else {
+    h+=`<div class="muted small" style="margin-bottom:10px">未发现期限/金额/比例/日期等参数数值变化（下方仍列出文字措辞差异供核对）。</div>`;
+  }
+  const list=r.clauses.filter(it=>!only||it.status!=='unchanged');
+  for(const it of list){
+    const hi=it.severity==='high';
+    h+=`<div class="cd-item${hi?' high':''}">`+
+      `<div><span class="tag chip" style="padding:2px 8px">${_cdStatusTag(it.status)}</span> `+
+      (hi?'<span class="chip" style="padding:2px 8px;background:#fee2e2;color:#b91c1c;font-weight:700">优先核对</span> ':'')+
+      `<b>${esc(it.clause_label)}</b></div>`;
+    if(it.base_text && it.target_text){
+      h+=`<div class="cd-cols"><div class="cd-box"><div class="muted small" style="margin-bottom:4px">基准版（${esc(it.base_label)}）</div>${it.base_html}</div>`+
+        `<div class="cd-box"><div class="muted small" style="margin-bottom:4px">对照版（${esc(it.target_label)}）</div>${it.target_html}</div></div>`;
+    } else if(it.base_text){
+      h+=`<div class="cd-box" style="margin-top:8px"><div class="muted small">仅基准版存在（对照版已删）</div>${it.base_html}</div>`;
+    } else {
+      h+=`<div class="cd-box" style="margin-top:8px"><div class="muted small">对照版新增</div>${it.target_html}</div>`;
+    }
+    if(it.param_changes.length){
+      h+=`<div style="color:#b91c1c;font-size:12.5px;font-weight:700;margin-top:6px">数值变动：`+
+        it.param_changes.map(pc=>`${esc(pc.label)} ${esc(pc.old)} → ${esc(pc.new)}`).join('；')+`</div>`;
+    }
+    h+=`</div>`;
+  }
+  box.innerHTML=h||'<div class="muted">当前筛选条件下没有条款</div>';
+}
+async function runClauseDiff(mode){
+  if(!CASE||!CASE.case)return;
+  const st=$('cdStatus');
+  st.textContent='正在逐字比对…（纯本地规则计算，不调用大模型）';
+  try{
+    const body=_cdPayload(); body.mode=mode||'diff';
+    const r=await api('/api/cases/'+CASE.case.id+'/clause-diff',{method:'POST',body:JSON.stringify(body)});
+    window._cdLastBody=body;
+    renderClauseDiffResult(r);
+    st.textContent=`完成：引擎 ${r.engine} ｜ 调用大模型 0 次 ｜ 扣平台算力 0 ｜ 无损自检 ${r.verified?('通过'):''}`;
+  }catch(e){
+    st.textContent='比对失败：'+(e&&e.message?e.message:e);
+  }
+}
+async function exportClauseDiffHtml(){
+  if(!CASE||!CASE.case)return;
+  const st=$('cdStatus');
+  try{
+    const body=_cdPayload();
+    body.mode=(window._cdLastBody&&window._cdLastBody.mode)||'diff';
+    const htmlTxt=await api('/api/cases/'+CASE.case.id+'/clause-diff/html',{method:'POST',body:JSON.stringify(body)});
+    const blob=new Blob([htmlTxt],{type:'text/html;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url; a.download=body.mode==='register'?'合同关键数字核对清单.html':'条款精确比对报告.html';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+    st.textContent='HTML 报告已开始下载（含全部条款，不受上方筛选勾选影响）';
+  }catch(e){
+    st.textContent='导出失败：'+(e&&e.message?e.message:e);
+  }
+}
+if($('cdOnlyChanges'))$('cdOnlyChanges').addEventListener('change',()=>{ if(window._cdLastBody){ runClauseDiff(window._cdLastBody.mode); } });
 </script>
 </body>
 </html>

@@ -66,9 +66,9 @@ EXTRACT_SYSTEM = """你是法律事实抽取器，只做搬运，不作法律判
 4. etype 取最接近的事件类型键；amount 只在原文有明确金额时填数字（元），否则 null；key 表示关键事实。
 5. claims / issues / relations 只写材料里明确写明的内容，材料没写就留空数组，不要推测。
 6. 只抽与本案争议有关的事实：与本案当事人之间的权利义务、案涉标的、争议形成、程序节点直接相关的才抽。下列内容一律不抽（除非它本身就是争议对象）：
-   - 格式条款、附则、落款、生效/份数条款（「本协议一式两份」「自签字盖章之日起生效」「未尽事宜另行协商」「适用中华人民共和国法律」「本规则自2020年施行」等）；
+    "   - 格式条款、附则、落款、生效/份数条款（「本协议一式两份」「自签字盖章之日起生效」「未尽事宜另行协商」「适用中华人民共和国法律」「本规则自2020年施行」等纯程序性套话）。注意：当合同/协议本身为审查对象或争议标的时，付款期限（如30日内付款）、价款金额、付款比例、交付期限、违约责任等核心条款必须抽取并照录全部数字与单位，不得当作无关格式条款漏掉；\n"
    - 抬头、具状人/签名/日期栏、送达地址、附件清单、法条引用、政策宣贯、与本案当事人和标的无关的背景介绍或他人他事；
-   - 同一件事在多份材料/多处的重复表述（同一事实只抽一条，locator 记最清楚的那处）。
+    "   - 完全重复的重复记录合并（同一事实字面与关键数值完全一致时只抽一条，locator 记最清楚的那处）。**但只要期限天数、金额、比例、日期任一数值不同（如「30日内付款」与「90日内付款」、「三十日」与「九十日」），就属于不同约定或矛盾记载，必须各自单独抽成一条 facts，绝不可合并或只抽其一**；\n"
    拿不准与本案件有无关系就不抽，宁缺勿滥。
 7. 主题以起诉状为准：材料里有「民事/行政起诉状（或起诉书）」时，case.title / case.cause / case.program、各当事人的原告/被告地位、claims（诉讼请求）一律取自该起诉状；其他材料（证据册、证据清单、回复函、议事规则、合同、对账单等）只用于补充事实与证据出处，不得改写案由、不得改变诉讼地位、不得把与诉讼请求无关的事项写成 claims 或 issues。没有起诉状时，以申请书/答辩状定主题，并在 uncertainties 写明「未提供起诉状，主题按 <文书名> 确定」。
    证据册/证据清单里泛称的「原告」「被告」「业主」「业主委员会」归到起诉状的当事人（写进其 aliases），不要另建 pid。
@@ -498,7 +498,7 @@ def _merge_extract(parts, materials=None):
             old_fid = f.get("fid") or ""
             f["date"], f["date_certainty"] = norm_date(f.get("date"), f.get("date_certainty"))
             f["parties"] = conv(f.get("parties"))
-            key = (str(f.get("date") or ""), norm_text(f.get("content") or "")[:160] or norm_text(f.get("item") or ""))
+            key = (str(f.get("date") or ""), norm_text(f.get("content") or "") or norm_text(f.get("item") or ""))
             if key in seen_fact:
                 fmap[old_fid] = seen_fact[key]
                 continue
@@ -915,7 +915,8 @@ def _drop_irrelevant(facts):
             dropped += 1
             continue
         # 近似去重：同日期 + 去标点内容前 60 字相同 → 只留第一条
-        k = (str(f.get("date") or ""), norm_text(content)[:60])
+        # 按全文归一去重，绝不按前 N 字截断：长条款前半句相同而句尾「30日/90日」不同的两版约定必须都保留
+        k = (str(f.get("date") or ""), norm_text(content))
         if k[1] and k in seen:
             dropped += 1
             continue

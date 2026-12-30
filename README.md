@@ -16,7 +16,7 @@ The workbench is organized into six steps:
 
 | Step | What it does |
 | --- | --- |
-| ① Materials | Upload txt / md / csv / xlsx / docx / pdf / html / images, or paste text directly; spreadsheets are converted row by row into text, and scans/images go through OCR; expand the full source text inline at any time |
+| ① Materials | Upload txt / md / csv / xlsx / docx / pdf / html / images, or paste text directly; spreadsheets are converted row by row into text, and scans/images go through OCR; expand source text inline; **deterministic clause-level exact diff and key-number checklist** for contract review |
 | ② Facts | Use the selected LLM to extract facts, parties, dates, amounts, and evidence citations; produces an editable, filterable fact dossier |
 | ③ Issues · Relations | Run a second-pass model analysis over facts to refine claims, disputed issues (claim vs. defense), and legal relationships |
 | ④ Evidence | Automatically group facts by evidence number into an evidence list: evidence name, facts to prove, and linked fact IDs |
@@ -26,6 +26,7 @@ The workbench is organized into six steps:
 Two ground rules are baked into the build logic:
 
 - **Verbatim citations, no conclusions invented for the lawyer.** Extracted facts carry evidence numbers and source locations, and the system verifies quoted passages by exact substring matching against source text; anything that fails is flagged as unverified. Party details, court name, signature blocks, page counts, and cross-examination conclusions are left blank in generated documents for the handling lawyer to fill in.
+- **Numbers never merge away.** Fact deduplication, cross-chunk merging, and document pre-build deduplication compare full normalized content rather than a fixed character prefix (so a clause differing only in `30日` vs `90日` at the end is never swallowed). Duplicate-pair judgment and the merge endpoint enforce a hard numeric-parameter guard: conflicting terms/amounts/ratios/accounts/dates cannot be merged as duplicates.
 - **Fixed templates, auditable versions.** Building again from the same dossier yields the same digest; editing any fact changes the digest, and `manifest.json` records input hashes, output hashes, and toolchain hashes for traceability.
 
 ## Feature Walkthrough (Live Screenshots)
@@ -35,6 +36,12 @@ Two ground rules are baked into the build logic:
 Drop multiple files at once or paste text directly. After upload, each material shows its character count. Clicking "原文" (Source) expands the full text in place without downloading.
 
 ![Material import and source viewing](docs/images/02-materials.png)
+
+**Clause-level exact comparison and key-number checklist (in tab ① Materials, bottom card).** LLMs and vector similarity treat "pay within 30 days" and "pay within 90 days" as nearly identical, which makes them unreliable as the sole check in contract review. Tab ① therefore includes a pure-Python, deterministic comparison engine (`studio/clause_diff.py`, zero LLM calls and zero platform credits):
+
+- **Two-version exact diff:** select two uploaded materials or paste text into "基准版本" and "对照版本", then click "两版精确比对". Clauses are aligned by article number first and then ordered similarity; character-level diff ignores whitespace/line-wraps only (every other character, including punctuation and digits, is compared verbatim, with `autojunk=False`). An internal self-check verifies that stripping highlight tags reconstructs each original clause character-for-character.
+- **Pinned parameter-change table:** term durations (days, workdays, months, years), monetary amounts, ratios/rates, specific dates, and long IDs/bank accounts are compared by normalized value (Chinese and Arabic numerals normalize identically: `三十日` = `30日`, `四万五千元` = `45,000元` — equivalent wording changes do not trigger false numeric alarms). All numeric changes plus any wording change in payment/settlement clauses are pinned at the top in red with `<del>` / `<ins>` highlights below.
+- **Single-contract key-number checklist:** without a prior version to compare against, "生成单份关键数字清单" lists every clause containing durations, amounts, ratios, or payment terms verbatim alongside the exact parameter substrings for manual review. "下载 HTML 报告" exports a printable standalone report via `POST /api/cases/{cid}/clause-diff/html`; JSON is available from `POST /api/cases/{cid}/clause-diff` (`mode: "diff"` or `"register"`).
 
 ### 2. Bring Your Own Model and Embeddings (BYOK)
 
@@ -225,6 +232,7 @@ See `.env.example` in the repository root for the full list (`.env` is in both `
 studio/                    Web workbench backend and frontend (FastAPI single-page app)
   vendor/                  Redraw and timeline scripts invoked at runtime
   docgen.py                Fixed document templates by procedure type
+  clause_diff.py           Deterministic clause exact diff, parameter comparison, and key-number checklist
   usercfg.py               User-supplied model / embedding config and security validation
   vectors.py / embed.py    Local or remote embedding computation and tag-isolated storage
 bin/lawdoc                 CLI entry point (version / init / build / verify)
@@ -250,7 +258,9 @@ python tests/mock_studio_regression.py  # Full-chain mock regression
 python tests/preview_local.py           # Online artifact preview (docx/xlsx/pptx/svg/png/html/json)
 python tests/new_features_local.py      # Document suite, stats chart, three redraw styles, review persistence
 python tests/vectors_local.py           # Local vector search and location
+python tests/clause_diff_local.py       # Exact clause diff, numeric non-merge guards, key-number checklist, APIs
 node tests/byok_ui_local.js             # Headless Chrome BYOK UI end-to-end check (requires Node + local Chrome/Chromium)
+node tests/clause_diff_ui_local.js      # Headless Chrome clause-diff / key-number checklist UI end-to-end check
 ```
 
 See `tests/README.md` for more details.

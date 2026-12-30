@@ -18,6 +18,7 @@ python3 -m venv .venv
 .venv/bin/python tests/preview_local.py            # 期望 PREVIEW ALL OK
 .venv/bin/python tests/new_features_local.py       # 期望 NEW FEATURES ALL OK
 .venv/bin/python tests/vectors_local.py            # 期望 VECTORS ALL OK
+.venv/bin/python tests/clause_diff_local.py        # 期望 CLAUSE DIFF ALL OK
 ```
 
 ## 起真实本地服务做界面/任务测试（用假模型）
@@ -37,6 +38,7 @@ PYTHONPATH=studio .venv/bin/uvicorn main:app --host 127.0.0.1 --port 3123
 ```bash
 LAWDOC_BASE=http://127.0.0.1:3123 .venv/bin/python tests/tasks_local.py   # 任务进度、步骤文字与取消
 node tests/byok_ui_local.js                                            # 无头 Chrome BYOK 弹窗 E2E（脚本自起服务端口见文件头）
+node tests/clause_diff_ui_local.js                                     # 无头 Chrome 条款精确比对与关键数字清单 E2E（脚本自起服务，无需先起 3123）
 ```
 
 > 提示：测试里为了让 `LAWDOC_LLM_MOCK=1` 模式下能选中「系统模型表」里的模型，部分测试会显式给进程设置一个假地址 `LAWDOC_MODEL_BASE_URL=http://mock.local/v1` 触发模型种子写入；真实运行时默认留空，不会预置任何外部模型。

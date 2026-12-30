@@ -29,6 +29,7 @@ sys.path.insert(0, os.path.join(ROOT, "bin"))
 import db  # noqa: E402
 import docgen  # noqa: E402
 import llm  # noqa: E402
+import clause_diff  # noqa: E402
 import tasks as taskstore  # noqa: E402
 import vectors  # noqa: E402
 import usercfg  # noqa: E402
@@ -1013,6 +1014,75 @@ def get_material(cid: int, mid: int, user=Depends(_auth)):
     return dict(m)
 
 
+def _clause_input(cid, body, prefix):
+    """解析比对接口的某一侧输入：优先用粘贴文本 base_text/target_text，其次用材料 ID base_mid/target_mid。"""
+    txt = str(body.get(prefix + "_text") or "")
+    mid = body.get(prefix + "_mid")
+    label = str(body.get(prefix + "_label") or "").strip()
+    if txt.strip():
+        if len(txt) > 200000:
+            raise HTTPException(400, "单侧文本超过 20 万字上限，请分段比对")
+        return txt, label or "粘贴文本"
+    if mid not in (None, "", 0):
+        try:
+            mid_i = int(mid)
+        except Exception:
+            raise HTTPException(400, "材料 ID 格式不正确")
+        row = con.execute("SELECT id,name,text FROM materials WHERE id=? AND case_id=?", (mid_i, cid)).fetchone()
+        if not row:
+            raise HTTPException(404, "所选材料不存在或不属于当前案件")
+        return row["text"] or "", label or (row["name"] or f"材料{mid_i}")
+    return "", ""
+
+
+def _guard_merge_pair(kf, df):
+    """禁止把期限/金额/比例/账号或具体日期不同的两条记录当重复合并（防止 30日 被 90日 吞掉）。"""
+    a_full = f"{kf.get('item') or ''}。{kf.get('content') or ''}"
+    b_full = f"{df.get('item') or ''}。{df.get('content') or ''}"
+    if clause_diff.param_conflict(a_full, b_full) or clause_diff.date_conflict(kf.get("date"), df.get("date")):
+        raise HTTPException(400, "两条记录的期限/金额/比例/账号/日期关键数值不一致（如 30日 与 90日），禁止按重复合并；请保留为两条独立记录，或先修正其中一条的录入错误后再合并")
+
+
+def _build_clause_report(cid, body):
+    mode = str(body.get("mode") or "diff").strip()
+    if mode == "register":
+        txt, label = _clause_input(cid, body, "base")
+        if not txt.strip():
+            txt, label = _clause_input(cid, body, "target")
+        if not txt.strip():
+            raise HTTPException(400, "请粘贴合同文本，或选择一份已上传的合同材料")
+        return clause_diff.key_terms_register(txt, label or "待审合同")
+    btxt, blabel = _clause_input(cid, body, "base")
+    ttxt, tlabel = _clause_input(cid, body, "target")
+    if not btxt.strip() or not ttxt.strip():
+        raise HTTPException(400, "两版精确比对需要同时提供「基准版本」与「对照版本」（粘贴文本或选择已上传材料各一份）")
+    rep = clause_diff.clause_diff(btxt, ttxt, blabel or "基准版本", tlabel or "对照版本")
+    if body.get("only_changes", True):
+        rep["clauses"] = [x for x in rep["clauses"] if x["status"] != "unchanged"]
+    return rep
+
+
+@app.post("/api/cases/{cid}/clause-diff")
+def clause_diff_api(cid: int, body: dict, user=Depends(_auth)):
+    """条款精确比对 / 单份关键数字清单（纯确定性规则，不调大模型、不扣算力）。"""
+    _case_owned(cid, user)
+    return _build_clause_report(cid, body)
+
+
+@app.post("/api/cases/{cid}/clause-diff/html")
+def clause_diff_html_api(cid: int, body: dict, user=Depends(_auth)):
+    """导出可保存/打印的 HTML 比对报告（完整列出全部条款，不受 only_changes 过滤影响）。"""
+    _case_owned(cid, user)
+    full_body = dict(body or {})
+    full_body["only_changes"] = False
+    rep = _build_clause_report(cid, full_body)
+    html_text = clause_diff.render_html_report(rep)
+    fname = "条款精确比对报告.html" if rep["mode"] == "diff" else "合同关键数字核对清单.html"
+    return HTMLResponse(content=html_text, headers={
+        "Content-Disposition": f"attachment; filename*=UTF-8''{quote(fname)}",
+    })
+
+
 @app.delete("/api/cases/{cid}/materials/{mid}")
 def delete_material(cid: int, mid: int, user=Depends(_auth)):
     c = con.execute("SELECT * FROM cases WHERE id=? AND user_id=?", (cid, user["id"])).fetchone()
@@ -1732,6 +1802,7 @@ def vectors_merge(cid: int, body: dict, user=Depends(_auth)):
     if keep not in fm or drop not in fm:
         raise HTTPException(404, "事实编号不存在")
     kf, df = fm[keep], fm[drop]
+    _guard_merge_pair(kf, df)
     kf.setdefault("merged", []).append({k: df.get(k) for k in
                                         ("fid", "date", "item", "content", "mid", "locator", "evidence_no", "evidence_status")})
     cf["facts"] = [f for f in facts if f.get("fid") != drop]
