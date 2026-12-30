@@ -1,0 +1,278 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""lawdoc — 固定化（可复现）的法律文书构建工具。
+
+像 docker 一样把「文书」当成构建产物：
+  输入固定（案件底稿 + 模板 + 工具链版本）→ 输出固定（逐字节一致）→ digest 寻址。
+
+命令：
+  lawdoc version                       打印本工具与上游模块版本
+  lawdoc init <dir>                    建一个案件工作目录
+  lawdoc build <case-dir> [选项]        构建文书产物，产物按 digest 落在 build/ 下
+  lawdoc verify <build-dir>            重新校验产物哈希与 manifest
+选项：
+  --formats word,excel,brief,pdf,png   要哪些交付物（默认 word,excel,brief）
+  --epoch <YYYY-MM-DDTHH:MM:SSZ>       构建时间（默认取 lawdoc.yaml 的 epoch，否则 2026-01-01T00:00:00Z）
+"""
+import datetime
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+UPSTREAM = os.path.join(ROOT, "upstream", "mqc-nlv-2.5.0")
+SKILLS = os.path.join(UPSTREAM, "skills")
+CHRONICLE = os.path.join(SKILLS, "mqc-chronicle-master")
+VERSION = "0.1.0"
+DEFAULT_EPOCH = "2026-01-01T00:00:00Z"
+DEFAULT_FORMATS = "word,excel,brief"
+ALL_TEMPLATES = ("chronicle", "evidence", "complaint", "timeline", "board")
+DEFAULT_TEMPLATES = ",".join(ALL_TEMPLATES)
+
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from ooxml_normalize import normalize as normalize_ooxml  # noqa: E402
+
+
+def _sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _py():
+    """挑一个带 openpyxl 的解释器：当前环境优先，其次仓库 .venv。"""
+    cands = [sys.executable, os.path.join(ROOT, ".venv", "bin", "python"),
+             os.path.join(ROOT, ".venv", "bin", "python3")]
+    for c in cands:
+        if c and os.path.exists(c):
+            r = subprocess.run([c, "-c", "import openpyxl"], capture_output=True)
+            if r.returncode == 0:
+                return c
+    return sys.executable
+
+
+def _epoch_seconds(s):
+    s = (s or DEFAULT_EPOCH).strip()
+    if s.isdigit():
+        return int(s)
+    return int(datetime.datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc).timestamp())
+
+
+def _load_yaml(path):
+    """极简 lawdoc.yaml 读取（key: value 两行式，不引第三方库）。"""
+    d, cur = {}, None
+    if not os.path.exists(path):
+        return d
+    for raw in open(path, encoding="utf-8"):
+        line = raw.split("#", 1)[0].rstrip()
+        if not line.strip():
+            continue
+        if not line.startswith(" ") and ":" in line:
+            k, v = line.split(":", 1)
+            cur = k.strip()
+            d[cur] = v.strip().strip('"').strip("'") if v.strip() else {}
+        elif cur and isinstance(d.get(cur), dict) and ":" in line:
+            k, v = line.strip().split(":", 1)
+            d[cur][k.strip()] = v.strip().strip('"').strip("'")
+    return d
+
+
+def cmd_version(_argv):
+    import platform
+    print(f"lawdoc {VERSION}")
+    print(f"upstream mqc-nlv v2.5.0 (MIT) · 7 modules")
+    print(f"python {platform.python_version()} · {sys.executable}")
+    try:
+        import openpyxl
+        print(f"openpyxl {openpyxl.__version__}")
+    except ImportError:
+        print("openpyxl 未安装（Excel 母表会失败）")
+    node = shutil.which("node")
+    if node:
+        r = subprocess.run([node, "-e", "console.log(require('docx').version || 'installed')"],
+                           capture_output=True, text=True, cwd=ROOT)
+        print(f"node {subprocess.run([node, '-v'], capture_output=True, text=True).stdout.strip()} · docx " +
+              (r.stdout.strip() if r.returncode == 0 else "未安装（仅 CLI 大事记 Word 版需要；可执行 npm install --no-save docx 安装）"))
+    else:
+        print("node 未安装（仅 CLI 大事记 Word 版需要；不装则自动输出同名 Markdown）")
+    return 0
+
+
+def cmd_init(argv):
+    if not argv:
+        raise SystemExit("用法: lawdoc init <dir>")
+    d = os.path.abspath(argv[0])
+    os.makedirs(d, exist_ok=True)
+    yml = os.path.join(d, "lawdoc.yaml")
+    if not os.path.exists(yml):
+        open(yml, "w", encoding="utf-8").write(
+            f"name: {os.path.basename(d)}\n"
+            f"epoch: {DEFAULT_EPOCH}\n"
+            f"formats: {DEFAULT_FORMATS}\n"
+            f"template: 大事记\n")
+    cf = os.path.join(d, "casefile.json")
+    if not os.path.exists(cf):
+        ex = os.path.join(CHRONICLE, "examples", "case-text-layer.json")
+        shutil.copyfile(ex, cf)
+    print(f"已建案件目录 {d}\n  改 casefile.json（案件事实底稿）后跑: lawdoc build {d}")
+    return 0
+
+
+def cmd_build(argv):
+    if not argv:
+        raise SystemExit("用法: lawdoc build <case-dir> [--formats ...] [--epoch ...]")
+    case_dir = os.path.abspath(argv[0])
+    opts = {"formats": None, "epoch": None, "templates": None}
+    i = 1
+    while i < len(argv):
+        a = argv[i]
+        if a in ("--formats", "--epoch", "--templates") and i + 1 < len(argv):
+            opts[a[2:]] = argv[i + 1]
+            i += 2
+        else:
+            raise SystemExit(f"未知参数 {a}")
+    yml = _load_yaml(os.path.join(case_dir, "lawdoc.yaml"))
+    name = os.path.basename(case_dir)
+    templates = [t.strip() for t in (opts["templates"] or yml.get("templates") or DEFAULT_TEMPLATES).split(",") if t.strip()]
+    bad_t = [t for t in templates if t not in ALL_TEMPLATES]
+    if bad_t:
+        raise SystemExit("未知模板 " + "、".join(bad_t) + "（可选：" + "、".join(ALL_TEMPLATES) + "）")
+    formats = opts["formats"] or yml.get("formats") or DEFAULT_FORMATS
+    epoch_s = opts["epoch"] or yml.get("epoch") or DEFAULT_EPOCH
+    epoch = _epoch_seconds(epoch_s)
+
+    casefile = os.path.join(case_dir, "casefile.json")
+    if not os.path.exists(casefile):
+        raise SystemExit(f"缺 {casefile}")
+    sources = os.path.join(case_dir, "sources.json")
+    sources_arg = sources if os.path.exists(sources) else ""
+
+    work = os.path.join(case_dir, ".lawdoc")
+    os.makedirs(work, exist_ok=True)
+    outdir = tempfile.mkdtemp(prefix="out-", dir=work)
+    env = dict(os.environ, TZ="UTC", SOURCE_DATE_EPOCH=str(epoch), PYTHONHASHSEED="0", LC_ALL="C.UTF-8")
+    py = _py()
+    print(f"[lawdoc] build {name} · templates={','.join(templates)} · epoch={epoch_s}")
+    report = {"templates": {}, "errors": [], "warnings": []}
+    if "chronicle" in templates:
+        cmd = [py, os.path.join(CHRONICLE, "scripts", "pipeline.py"), casefile, sources_arg, outdir, formats]
+        r = subprocess.run(cmd, env=env)
+        if r.returncode != 0:
+            print(f"[lawdoc] chronicle 失败 exit={r.returncode}")
+            return r.returncode
+        real_files = sorted(f for f in os.listdir(outdir) if os.path.isfile(os.path.join(outdir, f)) and not f.startswith("渲染输入"))
+        report["templates"]["chronicle"] = {"files": real_files}
+        if "word" in [x.strip() for x in str(formats).split(",")] and "案件大事记.docx" not in real_files:
+            report["warnings"].append("[chronicle] 未生成案件大事记.docx（缺少 Node.js 或 npm docx 模块），已改出案件大事记.md；如需 Word 版请在仓库根目录执行 npm install --no-save docx 后重跑")
+    here = os.path.dirname(os.path.realpath(__file__))
+    sys.path.insert(0, os.path.join(os.path.dirname(here), "tools"))
+    import build_docs as BD
+    fns = {"evidence": BD.build_evidence, "complaint": BD.build_complaint,
+           "timeline": BD.build_timeline, "board": BD.build_board}
+    for t in templates:
+        if t not in fns:
+            continue
+        res = fns[t](case_dir, outdir)
+        report["templates"][t] = {k: v for k, v in res.items() if k == "files"}
+        report["errors"] += [f"[{t}] {e}" for e in res.get("errors", [])]
+        report["warnings"] += [f"[{t}] {w}" for w in res.get("warnings", [])]
+    if report["errors"]:
+        for e in report["errors"]:
+            print("  错误：" + e)
+        print("[lawdoc] 自检未通过，不出 digest")
+        return 1
+    with open(os.path.join(outdir, "build-report.json"), "w", encoding="utf-8") as fh:
+        json.dump(report, fh, ensure_ascii=False, indent=2, sort_keys=True)
+        fh.write("\n")
+
+    # 归一化所有 OOXML，钉死时间戳
+    outs = []
+    for fn in sorted(os.listdir(outdir)):
+        p = os.path.join(outdir, fn)
+        if not os.path.isfile(p):
+            continue
+        if fn.endswith((".docx", ".xlsx")):
+            normalize_ooxml(p, epoch)
+        outs.append(fn)
+
+    # 计算 digest：输入 + 输出 + 工具链，任一字节变化即换 digest
+    inputs = []
+    for fn in ("lawdoc.yaml", "casefile.json", "sources.json", "evidence.json"):
+        p = os.path.join(case_dir, fn)
+        if os.path.exists(p):
+            inputs.append({"path": fn, "sha256": _sha256(p), "bytes": os.path.getsize(p)})
+    out_meta = [{"path": fn, "sha256": _sha256(os.path.join(outdir, fn)),
+                 "bytes": os.path.getsize(os.path.join(outdir, fn))} for fn in outs]
+    material = {
+        "lawdoc": VERSION,
+        "upstream": "mqc-nlv v2.5.0 (MIT) 2920e41ce2a1806d7d6698f713a36c6c5a68e537",
+        "formats": formats,
+        "templates": templates,
+        "epoch": epoch_s,
+        "inputs": inputs,
+        "outputs": out_meta,
+    }
+    digest = hashlib.sha256(json.dumps(material, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    build_dir = os.path.join(case_dir, "build", f"{name}-{digest[:12]}")
+    os.makedirs(os.path.join(case_dir, "build"), exist_ok=True)
+    if os.path.exists(build_dir):
+        shutil.rmtree(build_dir)
+    shutil.copytree(outdir, build_dir)
+    manifest = dict(material, digest=digest, name=name, built_by="lawdoc")
+    with open(os.path.join(build_dir, "manifest.json"), "w", encoding="utf-8") as f:
+        json.dump(manifest, f, ensure_ascii=False, indent=2, sort_keys=True)
+        f.write("\n")
+    shutil.rmtree(outdir, ignore_errors=True)
+    print(f"\n[lawdoc] 产物 {build_dir}")
+    print(f"[lawdoc] digest {digest}  ({len(outs)} 个文件)")
+    for o in out_meta:
+        print(f"  {o['sha256'][:12]}  {o['bytes']:>7}  {o['path']}")
+    if report["warnings"]:
+        print("\n[lawdoc] 待确认清单（提交前由律师核定）：")
+        for w in report["warnings"]:
+            print("  · " + w)
+    return 0
+
+
+def cmd_verify(argv):
+    if not argv:
+        raise SystemExit("用法: lawdoc verify <build-dir>")
+    bd = os.path.abspath(argv[0])
+    mf = os.path.join(bd, "manifest.json")
+    if not os.path.exists(mf):
+        raise SystemExit(f"缺 {mf}")
+    m = json.load(open(mf, encoding="utf-8"))
+    bad = []
+    for o in m["outputs"]:
+        p = os.path.join(bd, o["path"])
+        if not os.path.exists(p) or _sha256(p) != o["sha256"]:
+            bad.append(o["path"])
+    if bad:
+        print("校验失败: " + ", ".join(bad))
+        return 1
+    # 重算 digest
+    material = {k: m[k] for k in ("lawdoc", "upstream", "formats", "templates", "epoch", "inputs", "outputs")}
+    if hashlib.sha256(json.dumps(material, sort_keys=True, ensure_ascii=False).encode()).hexdigest() != m["digest"]:
+        print("校验失败: manifest digest 与内容不符")
+        return 1
+    print(f"校验通过 {m['name']} digest={m['digest']} ({len(m['outputs'])} 个文件)")
+    return 0
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help", "help"):
+        print((__doc__ or "").strip())
+        return 0
+    cmd, rest = sys.argv[1], sys.argv[2:]
+    return {"version": cmd_version, "init": cmd_init, "build": cmd_build,
+            "verify": cmd_verify}.get(cmd, lambda _a: (print(f"未知命令 {cmd}"), 2)[1])(rest)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

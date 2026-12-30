@@ -1,0 +1,8 @@
+{
+  "name": "lawdoc",
+  "private": true,
+  "version": "0.1.0",
+  "dependencies": {
+    "docx": "^9.19.0"
+  }
+}

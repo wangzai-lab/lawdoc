@@ -1,0 +1,26 @@
+services:
+  lawdoc-studio:
+    build:
+      context: ..
+      dockerfile: studio/Dockerfile
+    container_name: lawdoc-studio
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3120:3120"
+    environment:
+      LAWDOC_STUDIO_DATA: /data
+      LAWDOC_MODEL_BASE_URL: ${LAWDOC_MODEL_BASE_URL:-}
+      LAWDOC_MODEL_API_KEY: ${LAWDOC_MODEL_API_KEY:-}
+      LAWDOC_SIGNUP_CREDITS: ${LAWDOC_SIGNUP_CREDITS:-200}
+      LAWDOC_EASYAI_API: ${LAWDOC_EASYAI_API:-}
+      LAWDOC_ALLOW_REGISTER: ${LAWDOC_ALLOW_REGISTER:-1}
+      LAWDOC_EASYAI_MODEL_BASE: ${LAWDOC_EASYAI_MODEL_BASE:-}
+      LAWDOC_EASYAI_ADMIN_SUB: ${LAWDOC_EASYAI_ADMIN_SUB:-}
+      LAWDOC_JWT_SECRET: ${LAWDOC_JWT_SECRET:-}
+      # BYOK 模型接口安全开关：默认禁连 127.0.0.1，内网私有地址默认允许
+      LAWDOC_MODEL_ALLOW_LOCAL: ${LAWDOC_MODEL_ALLOW_LOCAL:-0}
+      LAWDOC_MODEL_ALLOW_PRIVATE: ${LAWDOC_MODEL_ALLOW_PRIVATE:-1}
+      LAWDOC_OCR_PRICE: ${LAWDOC_OCR_PRICE:-1}
+      LAWDOC_DISABLE_PYMUPDF: ${LAWDOC_DISABLE_PYMUPDF:-0}
+    volumes:
+      - ./data:/data

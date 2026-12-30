@@ -1,0 +1,16 @@
+.venv/
+.venv314/
+studio/data/
+node_modules/
+__pycache__/
+*.pyc
+*.db
+*.sqlite
+*.sqlite3
+.lawdoc/
+build/
+.DS_Store
+
+.env
+.env.*
+!.env.example

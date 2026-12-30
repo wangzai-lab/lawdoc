@@ -1,0 +1,1182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>法墨 · 法律文书工作台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%239a1c1c'/%3E%3Ctext x='32' y='46' font-size='38' text-anchor='middle' fill='%23fff' font-family='Songti SC,serif'%3E法%3C/text%3E%3C/svg%3E">
+<style>
+.pv-modal{position:fixed;inset:0;z-index:200;background:rgba(30,22,10,.42);display:flex;align-items:center;justify-content:center;padding:18px}
+.pv-modal.hidden{display:none}
+.pv-box{width:min(1180px,96vw);height:92vh;background:var(--card);border:1px solid var(--line2);border-top:3px double var(--line2);border-radius:4px;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(30,20,5,.28)}
+.pv-head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);font:600 14px/1.3 var(--serif)}
+.pv-box iframe{flex:1;width:100%;border:0;background:#fff;border-radius:0 0 4px 4px}
+:root{
+  /* 纸墨五色：宣纸 / 松烟墨 / 朱砂印 / 黛青 / 赭石 —— 自定配色，不用任何组件库默认色 */
+  --paper:#e4d8bd; --paper2:#efe5cd; --card:#fcf7ea; --card2:#f4ecd7;
+  --ink:#20190f; --muted:#655741; --muted2:#84755a;
+  --line:#cdbb96; --line2:#b6a172;
+  --accent:#a02a18; --accent-dark:#7a1a0c; --accent-soft:#f3e1d1;
+  --jade:#1f4a3f; --jade-soft:#e4ede5; --warn:#8a5610; --warn-soft:#f6ecd4;
+  --radius:3px; --shadow:0 1px 0 rgba(70,50,20,.06);
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --serif:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
+  --kai:"Kaiti SC","STKaiti","KaiTi","AR PL UKai CN",var(--serif);
+  --fang:"STFangsong","FangSong","FangSong_GB2312",var(--serif);
+  --mono:"Menlo","Consolas","DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:14px/1.75 var(--sans);background-color:var(--paper);
+  background-image:
+    radial-gradient(900px 320px at 50% -120px,rgba(160,42,24,.07),transparent 72%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .34 0 0 0 0 .2 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+h1,h2,h3,.serif{font-family:var(--serif)}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* ---------- 顶部栏（公牍抬头：双线压底，不用毛玻璃） ---------- */
+header{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;
+  gap:16px;padding:10px 26px;background:var(--card);border-bottom:3px double var(--line2)}
+.brand{display:flex;align-items:center;gap:12px}
+.seal{width:36px;height:36px;border-radius:2px;background:var(--accent);color:#fffdf2;display:grid;place-items:center;
+  font:700 21px/1 var(--kai);letter-spacing:0;box-shadow:inset 0 0 0 2px var(--accent),inset 0 0 0 3px rgba(255,247,228,.55)}
+.brand .t{font:700 18px/1.15 var(--serif);letter-spacing:.16em}
+.brand .s{font:12px/1.2 var(--kai);color:var(--muted);letter-spacing:.22em;margin-top:3px}
+.who{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);flex-wrap:wrap;justify-content:flex-end}
+.who .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid var(--line2);border-radius:2px;
+  background:var(--card2);color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.who .pill b{color:var(--accent);font-family:var(--serif)}
+.who .pill::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--jade)}
+
+main{max-width:1200px;margin:24px auto 60px;padding:0 22px}
+
+/* ---------- 卡片：方角 + 顶部双线（公文纸样式） ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-top:3px double var(--line2);border-radius:var(--radius);
+  padding:20px 24px;margin-bottom:16px;box-shadow:var(--shadow)}
+.card.flat{box-shadow:none;background:var(--paper2)}
+h2{font-size:19px;margin:0 0 12px;letter-spacing:.08em;font-weight:700}
+h2::before{content:"";display:inline-block;width:4px;height:.92em;background:var(--accent);margin-right:10px;vertical-align:-.06em}
+h3{font:600 13px/1.5 var(--kai);margin:18px 0 8px;color:var(--muted);letter-spacing:.16em}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1;min-width:180px}
+.muted{color:var(--muted);font-size:13px}
+.small{font-size:12px}
+.hidden{display:none!important}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}main{padding:0 14px}header{padding:10px 14px}.card{padding:16px}}
+
+/* ---------- 控件 ---------- */
+input,select,textarea{font:inherit;font-size:13px;color:var(--ink);background:#fffcf2;border:1px solid var(--line2);
+  border-radius:var(--radius);padding:8px 10px;transition:border-color .15s,box-shadow .15s;outline:none}
+input:hover,select:hover,textarea:hover{border-color:#a8946a}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(160,42,24,.14);background:#fffef8}
+textarea{width:100%;font-family:var(--mono);font-size:12.5px;line-height:1.55}
+input[type=file]{padding:5px 6px;font-size:12px;background:var(--card2)}
+input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px}
+button{font:inherit;font-size:13px;font-weight:600;letter-spacing:.05em;padding:8px 16px;border-radius:var(--radius);
+  border:1px solid var(--accent);background:var(--accent);color:#fffdf2;cursor:pointer;
+  transition:background .15s,border-color .15s,box-shadow .15s,transform .05s;white-space:nowrap}
+button:hover{background:var(--accent-dark);border-color:var(--accent-dark)}
+button:active{transform:translateY(1px)}
+button:focus-visible{outline:2px solid rgba(160,42,24,.4);outline-offset:2px}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line2)}
+button.ghost:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+button.mini{font-size:12px;padding:3px 9px;border-radius:2px}
+button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* ---------- 标签 / 提示（方签，不做圆胶囊） ---------- */
+.tag{display:inline-block;font-size:11px;line-height:1.55;padding:1px 7px;border:1px solid var(--line2);
+  border-radius:2px;margin:1px 4px 1px 0;color:#5b4e3a;background:var(--card2);white-space:nowrap;letter-spacing:.04em}
+a.tag:hover{text-decoration:none;border-color:var(--accent);color:var(--accent)}
+.tag.w{color:var(--warn);border-color:#dcc28d;background:var(--warn-soft)}
+.tag.k{color:var(--accent);border-color:#d8a898;background:var(--accent-soft);font-weight:600}
+.tag.g{color:var(--jade);border-color:#a9c6b6;background:var(--jade-soft)}
+.tag.dark{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.notice{border-left:3px solid var(--accent);background:var(--accent-soft);padding:10px 12px;font-size:13px;border-radius:2px}
+.ok{border-left-color:var(--jade);background:var(--jade-soft)}
+.warnbox{border-left:3px solid var(--warn);background:var(--warn-soft);padding:10px 12px;font-size:13px;border-radius:2px}
+.dirty{color:var(--accent);font-weight:600;font-size:12px;display:inline-flex;align-items:center;gap:5px}
+.dirty::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent);animation:pulse 1.4s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ---------- 表格 ---------- */
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;margin-top:10px}
+th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top}
+th{color:#5b4e3a;font:600 12px/1.5 var(--sans);letter-spacing:.13em;background:var(--card2);
+  border-bottom:2px solid var(--line2);position:sticky;top:0;z-index:2;white-space:nowrap}
+tbody tr:hover td{background:#fdf8ea}
+tbody tr:last-child td{border-bottom:none}
+.tablewrap{overflow:auto;border:1px solid var(--line2);border-radius:var(--radius);background:#fffdf5}
+.tablewrap table{margin-top:0}
+.tablewrap th{top:0}
+tr.sel td{background:var(--accent-soft)}
+
+/* ---------- 首页 hero ---------- */
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;
+  padding:4px 2px 18px}
+.hero h2{font-size:30px;margin:0 0 6px;letter-spacing:.12em;font-weight:700}
+.hero .sub{color:var(--muted);font:13px/1.6 var(--kai);letter-spacing:.08em}
+.credit-box{text-align:right;background:var(--card);border:1px solid var(--line);border-top:3px double var(--line2);
+  border-radius:var(--radius);padding:12px 18px;box-shadow:var(--shadow);min-width:156px}
+.credit-box .lbl{font:11px/1.5 var(--kai);color:var(--muted);letter-spacing:.2em}
+.big-credit{font:700 28px/1.2 var(--serif);color:var(--accent);font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:18px}
+.stat{background:var(--card);border:1px solid var(--line);border-top:3px double var(--line2);border-radius:var(--radius);
+  padding:12px 16px;box-shadow:var(--shadow)}
+.stat .n{font:700 24px/1.15 var(--serif);color:var(--ink);font-variant-numeric:tabular-nums}
+.stat .l{font:12px/1.4 var(--kai);color:var(--muted);letter-spacing:.2em;margin-top:3px}
+
+/* ---------- 页签：下划式（书签感），不做分段胶囊 ---------- */
+.tabs{display:flex;gap:2px;margin:0 0 18px;flex-wrap:wrap;background:var(--paper);border-radius:0;padding:0;
+  border-bottom:1px solid var(--line2);position:sticky;top:62px;z-index:20}
+.tabs button{background:transparent;color:var(--muted);border:none;border-bottom:2px solid transparent;
+  padding:10px 14px 9px;border-radius:0;font:600 15px/1.1 var(--kai);letter-spacing:.08em;margin-bottom:-1px}
+.tabs button:hover{background:transparent;color:var(--ink);border-bottom-color:var(--line2)}
+.tabs button.on{background:transparent;color:var(--accent);border-bottom-color:var(--accent);box-shadow:none}
+.tabs button.on:hover{color:var(--accent)}
+
+/* ---------- 其他 ---------- */
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:2px;padding:6px 11px;
+  font-size:13px;cursor:pointer;background:var(--card);transition:border-color .15s,background .15s}
+.chip:hover{border-color:var(--accent);background:var(--accent-soft)}
+.cell{width:100%;min-width:60px}
+.cell-sm{width:100%;min-width:72px}
+td textarea{min-height:44px;font-family:var(--sans);font-size:13px;resize:vertical;overflow-y:auto;line-height:1.5}
+td textarea.cell-1{min-height:36px}
+/* 表格/多选/文本域：显式滚动条（macOS 默认隐藏，框内内容被切却找不到滚动条）
+   注意：不要写 scrollbar-width/scrollbar-color —— Chromium 121+ 一旦设了标准属性就会忽略 ::-webkit-scrollbar，滚动条又退回叠加隐藏 */
+main ::-webkit-scrollbar{width:10px;height:10px}
+main ::-webkit-scrollbar-thumb{background:#bfa97c;border-radius:5px;border:2px solid transparent;background-clip:content-box;min-height:24px}
+main ::-webkit-scrollbar-thumb:hover{background:#9c8759;background-clip:content-box}
+main ::-webkit-scrollbar-track{background:#efe5cf;border-radius:5px}
+main ::-webkit-scrollbar-button{display:none}
+/* 主体多选：复选框列表（替掉原生 multiple select，后者高度固定、长名字被裁、无滚动条） */
+.partybox{display:flex;flex-direction:column;gap:1px;max-height:128px;min-height:44px;overflow-y:auto;border:1px solid var(--line2);
+  border-radius:var(--radius);padding:3px 4px;background:#fffcf2;min-width:112px}
+.partybox label{display:flex;align-items:flex-start;gap:5px;font-size:12.5px;line-height:1.4;padding:2px 4px;border-radius:2px;cursor:pointer;white-space:normal;word-break:break-word}
+.partybox label:hover{background:var(--accent-soft)}
+.partybox label input{flex:none;width:13px;height:13px;margin-top:2px}
+.partybox .none{color:var(--muted);font-size:12px;padding:2px}
+/* 原文照录 / 引用：仿宋，公文体 */
+.srcbox{background:#fffcf0;border:1px solid var(--line2);border-left:3px solid var(--line2);border-radius:2px;padding:14px 16px;
+  font-family:var(--fang);font-size:14.5px;line-height:1.95;white-space:pre-wrap;max-height:400px;overflow:auto}
+mark{background:#f2d98b;padding:0 3px;border-radius:1px}
+.mini-box{border:1px solid var(--line);border-top:2px solid var(--line2);border-radius:2px;padding:12px 14px;margin-bottom:10px;background:#fffdf4}
+.mini-box:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px rgba(160,42,24,.08)}
+.mini-box h4{margin:0 0 8px;font:700 15px/1.4 var(--serif);letter-spacing:.06em}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.empty{padding:26px 10px;text-align:center;color:var(--muted);font:13px/1.6 var(--kai);letter-spacing:.08em}
+
+#toast{position:fixed;right:22px;bottom:22px;z-index:99;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#toast .t{background:var(--ink);color:var(--card);padding:9px 14px;border-radius:2px;font-size:13px;
+  box-shadow:0 6px 24px rgba(0,0,0,.18);animation:tin .2s ease-out;max-width:360px}
+#toast .t.err{background:var(--accent)}
+#toast .t.ok{background:var(--jade)}
+@keyframes tin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;
+  border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
+button.ghost .spin{border-color:rgba(0,0,0,.15);border-top-color:var(--accent)}
+@keyframes sp{to{transform:rotate(360deg)}}
+.casebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);
+  border-top:3px double var(--line2);border-radius:var(--radius);padding:10px 14px;margin-bottom:14px;box-shadow:var(--shadow)}
+.uploadbox{border:1px dashed var(--line2);border-radius:2px;padding:12px 14px;background:var(--card2);margin-bottom:10px}
+
+/* ---------- AI 任务面板（左下固定，像文澜：大概进度 + 当前在做什么） ---------- */
+#taskPanel{position:fixed;left:22px;bottom:22px;z-index:98;width:330px;background:var(--card);border:1px solid var(--line2);
+  border-top:3px double var(--line2);border-radius:var(--radius);box-shadow:0 8px 28px rgba(60,40,20,.16);padding:12px 14px}
+#taskPanel .tp-head{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+#taskPanel .tp-tag{font:600 11px/1.7 var(--sans);letter-spacing:.06em;padding:0 6px;border:1px solid var(--line2);border-radius:2px;color:var(--jade);background:var(--jade-soft)}
+#taskPanel .tp-tag.err{color:var(--accent);background:var(--accent-soft);border-color:#d8a898}
+#taskPanel .tp-tag.mut{color:var(--muted);background:var(--card2)}
+#taskPanel .tp-x{margin-left:auto;background:transparent;border:none;color:var(--muted);font-size:16px;padding:0 4px;cursor:pointer;line-height:1;letter-spacing:0}
+#taskPanel .tp-x:hover{color:var(--ink);background:transparent}
+#taskPanel .tp-step{font:13px/1.6 var(--kai);color:var(--muted);margin:7px 0 8px;min-height:21px;letter-spacing:.02em}
+#taskPanel .tp-bar{height:7px;border-radius:2px;background:var(--card2);border:1px solid var(--line);overflow:hidden}
+#taskPanel .tp-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .5s ease}
+#taskPanel .tp-foot{display:flex;align-items:center;gap:10px;margin-top:9px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#taskPanel .tp-foot button{margin-left:auto}
+.tp-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:pulse 1.4s infinite;flex:none}
+#taskPill{position:fixed;left:22px;bottom:22px;z-index:98;display:flex;align-items:center;gap:7px;padding:6px 12px;background:var(--card);
+  border:1px solid var(--line2);border-radius:3px;box-shadow:0 4px 14px rgba(60,40,20,.14);font-size:12.5px;cursor:pointer;max-width:260px}
+
+/* AI 修订抽屉 */
+#aiFab{position:fixed;right:22px;bottom:22px;z-index:30;box-shadow:0 2px 10px rgba(60,40,10,.22)}
+#aiDrawer{position:fixed;top:0;right:0;bottom:0;width:400px;max-width:94vw;z-index:40;background:var(--card);border-left:3px double var(--line2);display:flex;flex-direction:column;box-shadow:-8px 0 26px rgba(40,30,10,.16)}
+.ai-head{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.ai-msgs{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.ai-msg{padding:8px 10px;border-radius:3px;font-size:13px;line-height:1.75;white-space:pre-wrap;word-break:break-word;max-width:100%}
+.ai-msg.user{align-self:flex-end;background:var(--accent-soft);border:1px solid var(--accent);color:var(--ink)}
+.ai-msg.assistant{align-self:flex-start;background:var(--card2);border:1px solid var(--line)}
+.ai-msg .meta{font-size:12px;color:var(--muted);margin-top:6px;border-top:1px dashed var(--line);padding-top:6px}
+.ai-msg .op{display:inline-block;margin:2px 4px 0 0;padding:1px 6px;border:1px solid var(--line2);border-radius:2px;font-size:12px;background:var(--card)}
+.ai-chips{padding:8px 14px;display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid var(--line)}
+.ai-foot{padding:10px 14px 14px;display:flex;gap:8px;border-top:1px solid var(--line);align-items:flex-end}
+.ai-foot textarea{flex:1;min-height:46px;resize:vertical}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="seal">法</div><div><div class="t">法墨</div><div class="s">法律文书工作台</div></div></div>
+  <div class="who" id="who"></div>
+</header>
+<main>
+
+<!-- 登录：默认账号密码；仅在服务端配置了外部网关时显示扫码 -->
+<section id="auth" class="card" style="max-width:420px;margin:56px auto;padding:28px">
+  <div style="text-align:center;margin-bottom:14px">
+    <div class="seal" style="margin:0 auto 10px;width:42px;height:42px;font-size:22px">法</div>
+    <h2 style="margin:0">法墨 · 登录</h2>
+    <div class="muted small" id="authSub" style="margin-top:4px">账号密码登录 / 注册</div>
+  </div>
+  <div id="wxBox" class="hidden" style="text-align:center">
+    <div style="display:inline-block;position:relative;border:1px solid var(--line2);border-radius:2px;padding:8px;background:#fff">
+      <img id="wxQr" alt="微信扫码登录" width="196" height="196" style="display:block;width:196px;height:196px">
+      <div id="wxMask" class="hidden" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;background:rgba(252,247,234,.92);font-size:13px;color:var(--muted)"></div>
+    </div>
+    <div id="wxHint" class="muted small" style="margin-top:10px">正在生成二维码…</div>
+    <div class="row" style="justify-content:center;margin-top:12px;gap:8px">
+      <button class="ghost mini" onclick="wxStart()">刷新二维码</button>
+      <button class="ghost mini" onclick="togglePwd()">账号密码登录</button>
+    </div>
+  </div>
+  <div id="pwdBox">
+    <div class="row" style="margin-bottom:10px"><input id="au" class="grow" placeholder="用户名" autocomplete="username"></div>
+    <div class="row" style="margin-bottom:14px"><input id="ap" class="grow" type="password" placeholder="密码" autocomplete="current-password"></div>
+    <div class="row" style="gap:8px">
+      <button style="flex:1" onclick="login()">登录</button>
+      <button class="ghost" style="flex:1" onclick="register()">注册</button>
+    </div>
+    <div class="row" id="backWxRow" style="justify-content:center;margin-top:10px;display:none"><button class="ghost mini" onclick="togglePwd()">← 返回微信扫码</button></div>
+  </div>
+  <p class="muted small" id="authmsg" style="margin-top:12px;min-height:18px;text-align:center"></p>
+</section>
+
+<!-- 案件列表 -->
+<section id="home" class="hidden">
+  <div class="hero">
+    <div>
+      <h2>我的案件</h2>
+      <div class="sub">诉讼 · 行政诉讼 · 行政复议 · 仲裁 · 劳动仲裁 · 强制执行 —— 材料进来，固定模板出全套产物</div>
+    </div>
+    <div class="credit-box"><div class="lbl" id="creditLabel">算力余额</div><div class="big-credit" id="creditHome">—</div></div>
+  </div>
+  <div class="stats" id="homeStats"></div>
+  <div class="card">
+    <h3 style="margin-top:0">新建案件</h3>
+    <div class="row">
+      <input id="newTitle" class="grow" placeholder="案件名称，如：张三诉某公司买卖合同纠纷" onkeydown="if(event.key==='Enter')createCase()">
+      <select id="newDomain"></select>
+      <button onclick="createCase()">＋ 新建案件</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <h2 style="margin:0">案件列表</h2>
+      <input id="caseQ" style="width:240px" placeholder="搜索案件名称…" oninput="renderCases()">
+    </div>
+    <div class="tablewrap"><table><thead><tr><th style="width:46px">#</th><th>案件</th><th style="width:86px">类型</th><th style="width:62px">材料</th><th style="width:62px">事实</th><th style="width:78px">状态</th><th style="width:138px">操作</th></tr></thead>
+    <tbody id="caseList"></tbody></table></div>
+  </div>
+  <div class="card flat">
+    <h2 style="font-size:15px">算力与用量</h2>
+    <div class="grid2">
+      <div><h3>流水</h3><div class="tablewrap"><table><thead><tr><th>时间</th><th>变动</th><th>说明</th></tr></thead><tbody id="ledger"></tbody></table></div></div>
+      <div><h3>模型调用</h3><div class="tablewrap"><table><thead><tr><th>时间</th><th>类型</th><th>模型</th><th>算力</th></tr></thead><tbody id="runs"></tbody></table></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 案件工作区 -->
+<section id="caseView" class="hidden">
+  <div class="casebar">
+    <button class="ghost mini" onclick="backHome()">← 案件列表</button>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;min-width:200px">
+      <h2 id="cvTitle" style="margin:0;font-size:19px"></h2><span class="tag" id="cvDomain"></span>
+    </div>
+    <span id="dirtyFlag" class="dirty hidden">有未保存修改</span>
+    <button class="ghost mini" onclick="saveCasefile()">保存底稿</button>
+  </div>
+  <div class="tabs">
+    <button id="tab1b" class="on" onclick="showTab(1)">① 材料</button>
+    <button id="tab2b" onclick="showTab(2)">② 事实 <span id="factN"></span></button>
+    <button id="tab3b" onclick="showTab(3)">③ 争点 · 关系</button>
+    <button id="tab4b" onclick="showTab(4)">④ 证据</button>
+    <button id="tab5b" onclick="showTab(5)">⑤ 生成文书</button>
+    <button id="tab6b" onclick="showTab(6)">⑥ 案件看板</button>
+  </div>
+
+  <!-- 1 材料 -->
+  <div id="tab1" class="card">
+    <h2>上传案件材料</h2>
+    <p class="muted">支持 txt / md / docx / pdf / 图片（png·jpg）；扫描件 PDF 与图片自动 OCR（每页算力单价由实例 LAWDOC_OCR_PRICE 配置，自托管可设 0 免费；模型抽取走你自己的模型不扣算力）。可一次选多个文件，也可直接粘贴文本。</p>
+    <div class="uploadbox">
+      <div class="row">
+        <input id="matName" class="grow" placeholder="材料名称（可留空，默认用文件名）">
+        <input type="file" id="matFile" multiple accept=".txt,.md,.csv,.json,.docx,.pdf,.html,.htm,.png,.jpg,.jpeg,.webp,.bmp">
+        <button onclick="uploadMaterial()">上传文件</button>
+      </div>
+      <div class="muted small" style="margin-top:6px">可多选；先选文件再点「上传文件」。扫描件/图片会 OCR 并即时显示扣费。</div>
+    </div>
+    <div id="matMsg" class="muted" style="margin-bottom:8px"></div>
+    <textarea id="matText" rows="4" placeholder="或直接粘贴这段材料原文……"></textarea>
+    <div class="row" style="margin-top:8px"><button class="ghost" onclick="uploadPaste()">粘贴保存</button></div>
+    <h3>已上传材料（点「原文」看内容）</h3>
+    <table><thead><tr><th>#</th><th>名称</th><th>字数</th><th>操作</th></tr></thead><tbody id="matList"></tbody></table>
+    <div id="matView" class="hidden" style="margin-top:12px">
+      <div class="row" style="justify-content:space-between"><h3 id="matViewHead" style="margin:0"></h3><button class="ghost mini" onclick="$('matView').classList.add('hidden')">收起</button></div>
+      <div class="srcbox" id="matViewBox"></div>
+    </div>
+  </div>
+
+  <!-- 2 事实（交互编辑） -->
+  <div id="tab2" class="hidden">
+    <div class="card">
+      <h2>事实抽取（选模型）</h2>
+      <p class="muted">模型从材料里抽事实与要素，只搬运不判断；按所选模型 token 单价扣算力。</p>
+      <div class="row">
+        <select id="modelSel" class="grow"></select>
+        <button id="extractBtn" onclick="runExtract()">智能抽取事实</button>
+      </div>
+      <div id="extractMsg" class="muted" style="margin-top:8px"></div>
+      <div id="extractWarn" class="warnbox hidden" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card" style="overflow:auto">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">事实底稿</h2>
+        <div class="row">
+          <button class="ghost mini" onclick="addFact()">＋ 新增事实</button>
+          <button class="ghost mini" onclick="renumberFacts()">重新编号</button>
+          <button onclick="saveCasefile()">保存底稿</button>
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <input id="q" class="grow" placeholder="搜索日期 / 事项 / 内容 / 证据编号">
+        <select id="fp"><option value="">全部主体</option></select>
+        <select id="fe"><option value="">全部类型</option></select>
+        <label class="small"><input type="checkbox" id="fk"> 只看关键</label>
+        <span id="cfMsg" class="muted small"></span>
+      </div>
+      <table>
+        <thead><tr><th style="width:52px">#</th><th style="width:112px">日期</th><th style="width:190px">事项</th><th>主要内容（照录）</th><th style="width:150px">主体</th><th style="width:170px">出处 / 证据</th><th style="width:92px">操作</th></tr></thead>
+        <tbody id="factRows"></tbody>
+      </table>
+      <div class="muted small" id="factCount" style="margin-top:8px"></div>
+      <details style="margin-top:14px"><summary class="muted">高级：直接编辑 casefile.json</summary>
+        <textarea id="cfEditor" rows="14"></textarea>
+        <div class="row" style="margin-top:8px"><button class="ghost mini" onclick="cfFromEditor()">用这份 JSON 替换当前底稿</button></div>
+      </details>
+    </div>
+
+    <div class="card hidden" id="srcCard">
+      <div class="row" style="justify-content:space-between"><h3 id="srcHead" style="margin:0"></h3><button class="ghost mini" onclick="$('srcCard').classList.add('hidden')">收起</button></div>
+      <div class="srcbox" id="srcBox" style="margin-top:8px"></div>
+    </div>
+  </div>
+
+  <!-- 3 争点 · 关系 -->
+  <div id="tab3" class="hidden">
+    <div class="card">
+      <h2>AI 提炼争点与关系</h2>
+      <p class="muted">把已有事实交给模型做二次推理，补全「诉讼请求 / 争议焦点 / 法律关系」（会用事实页所选模型，按 token 计费）。</p>
+      <div class="row"><button id="analyzeBtn" onclick="runAnalyze()">AI 提炼争点与关系</button><span id="analyzeMsg" class="muted"></span></div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">诉讼请求 / 主张</h2><button class="ghost mini" onclick="addClaim()">＋ 新增主张</button></div>
+      <div id="claimsBox" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">争议焦点（主张 ↔ 抗辩）</h2><button class="ghost mini" onclick="addIssue()">＋ 新增争点</button></div>
+      <div id="issuesBox" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">法律关系</h2><button class="ghost mini" onclick="addRelation()">＋ 新增关系</button></div>
+      <div id="relsBox" style="margin-top:10px"></div>
+    </div>
+    <div class="card"><button onclick="saveCasefile()">保存底稿</button></div>
+  </div>
+
+  <!-- 4 证据 -->
+  <div id="tab4" class="hidden">
+    <div class="card" style="overflow:auto">
+      <h2>证据清单（由事实里的证据编号自动归并）</h2>
+      <p class="muted">证据名称来自对应材料名，证明对象照录对应事实的事项；此处只读，改证据编号/事项请去「事实」页。</p>
+      <table><thead><tr><th>证据编号</th><th>证据名称</th><th>证明对象（照录）</th><th>对应事实</th><th>证据状态</th></tr></thead><tbody id="evTable"></tbody></table>
+    </div>
+  </div>
+
+  <!-- 5 文书 -->
+  <div id="tab5" class="hidden">
+    <div class="card">
+      <h2>生成文书</h2>
+      <p class="muted">同一份底稿 → 固定模板 → 固定产物（digest 可复现）。判断性内容留空，提交前由律师填。</p>
+      <div class="row" style="margin-bottom:8px;gap:6px">
+        <button class="ghost mini" onclick="setAllDocs(true)">全选</button>
+        <button class="ghost mini" onclick="setAllDocs(false)">全不选</button>
+        <span class="muted small">默认全选；按需取消不想生成的那几件</span>
+      </div>
+      <div id="docChips" class="row" style="gap:8px"></div>
+      <div id="optBox" style="margin-top:14px"></div>
+      <div class="row" style="margin-top:14px"><button id="buildBtn" onclick="runBuild()">生成所选文书</button><span id="buildMsg" class="muted"></span></div>
+      <div id="buildWarn" class="warnbox hidden" style="margin-top:10px"></div>
+      <h3>已生成版本</h3>
+      <div id="builds"></div>
+    </div>
+  </div>
+
+  <!-- 6 看板 -->
+  <div id="tab6" class="hidden">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div><h2 style="margin:0">案件看板（交互式）</h2><div class="muted">事实 · 时间线（可分泳道）· 时间轴图 · 对照矩阵 · 争点对照 · 法律关系 · 证据 · 待审（裁决落库）· 统计</div></div>
+        <div class="row">
+          <a id="boardOpen" class="tag" target="_blank" style="display:none;padding:5px 10px">↗ 新窗口打开</a>
+          <button class="ghost" onclick="runBuild(['board'])">重新生成看板</button>
+        </div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="ghost mini" onclick="runJudgeDups(this)">模型判定疑似重复</button>
+        <span id="dupJudgeMsg" class="muted small">按「事实」页所选模型逐对判定「是否同一事实」，判为不同的不给合并按钮</span>
+      </div>
+      <div id="boardMsg" class="muted" style="margin-top:8px"></div>
+      <div id="boardFrame" style="margin-top:12px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 模型与向量设置（BYOK） -->
+<div id="aiCfgModal" class="pv-modal hidden" onclick="if(event.target===this)closeAiCfg()">
+  <div style="background:var(--card,#fffdf8);color:var(--fg,#2b2419);width:min(680px,96vw);max-height:90vh;overflow:auto;border-radius:8px;padding:20px 22px;box-shadow:0 12px 40px rgba(0,0,0,.25)">
+    <div class="row" style="justify-content:space-between;align-items:center"><b>模型设置（自带 Key / 向量）</b>
+      <button class="ghost mini" onclick="closeAiCfg()">关闭 ✕</button></div>
+    <p class="muted small" style="margin:6px 0 12px">可以填任何 OpenAI 兼容接口（DeepSeek、OpenAI、硅基流动、自建 vLLM / Ollama 等）。保存后模型下拉会出现「我的大模型」，选中它时不扣平台算力，费用直接走你的 Key。</p>
+
+    <h3 style="margin:8px 0">大模型（LLM）</h3>
+    <div class="row" style="margin-bottom:6px"><input id="byUrl" class="grow" placeholder="接口地址，如 https://api.deepseek.com/v1 或 https://api.deepseek.com"></div>
+    <div class="row" style="margin-bottom:6px">
+      <input id="byKey" class="grow" type="password" placeholder="API Key（留空表示不修改已保存的 Key）" autocomplete="new-password">
+      <input id="byModel" style="width:230px" placeholder="模型名，如 deepseek-chat">
+    </div>
+    <div class="row" style="align-items:center">
+      <button class="ghost mini" onclick="testByok('llm',this)">测试连接</button>
+      <button class="ghost mini" onclick="clearByokLlm(this)">清除大模型配置</button>
+      <span id="byLlmMsg" class="small muted"></span>
+    </div>
+
+    <h3 style="margin:16px 0 8px">向量（embed，用于争点候选 / 疑似重复 / 原文定位）</h3>
+    <div class="row" style="margin-bottom:6px">
+      <select id="emMode" onchange="emModeChange()">
+        <option value="local">本地 bge-small-zh（默认，离线，CPU）</option>
+        <option value="remote">远程 OpenAI 兼容接口（/v1/embeddings）</option>
+      </select>
+      <span id="emCur" class="small muted"></span>
+    </div>
+    <div id="emRemoteFields">
+      <div class="row" style="margin-bottom:6px"><input id="emUrl" class="grow" placeholder="向量接口地址，如 http://192.168.1.10:8000/v1 或 https://api.siliconflow.cn/v1"></div>
+      <div class="row" style="margin-bottom:6px">
+        <input id="emKey" class="grow" type="password" placeholder="向量 API Key（留空不改）" autocomplete="new-password">
+        <input id="emModel" style="width:230px" placeholder="向量模型，如 wemm-omni-5b">
+        <input id="emDim" style="width:90px" placeholder="维度" title="维度可留空；指定则请求 dimensions">
+      </div>
+    </div>
+    <div class="row" style="align-items:center">
+      <button class="ghost mini" onclick="testByok('embed',this)">测试向量</button>
+      <span id="emMsg" class="small muted"></span>
+    </div>
+    <div id="rbInfo" class="small muted" style="margin-top:6px"></div>
+
+    <div class="row" style="margin-top:14px;justify-content:flex-end">
+      <button onclick="saveAiCfg(this)">保存设置</button>
+    </div>
+  </div>
+</div>
+
+<!-- 产物预览弹层 -->
+<div id="pvModal" class="pv-modal hidden" onclick="if(event.target===this)pvClose()">
+  <div class="pv-box">
+    <div class="pv-head"><b id="pvName"></b><span style="flex:1"></span>
+      <a id="pvDl" class="tag" target="_blank" style="text-decoration:none">下载原文件</a>
+      <button class="ghost mini" onclick="pvClose()">关闭 ✕</button></div>
+    <iframe id="pvFrame" src="about:blank"></iframe>
+  </div>
+</div>
+
+<!-- AI 修订对话窗口（同文澜 AI 的对话式修订） -->
+<button id="aiFab" class="hidden" onclick="aiOpen()">✦ AI 修订</button>
+<aside id="aiDrawer" class="hidden">
+  <div class="ai-head">
+    <div><b>AI 修订助手</b><div class="muted small" style="margin-top:2px">说话就能改底稿：删无关事实、合并重复、改日期/证据编号、改当事人</div></div>
+    <div class="row" style="gap:6px;flex-shrink:0">
+      <button class="ghost mini" onclick="aiClear()">清空</button>
+      <button class="ghost mini" onclick="aiClose()">收起</button>
+    </div>
+  </div>
+  <div id="aiMsgs" class="ai-msgs"></div>
+  <div class="ai-chips" id="aiChips">
+    <button class="ghost mini" onclick="aiQuick('删掉与本案无关的事实（格式条款、落款、重复表述等）')">删掉无关事实</button>
+    <button class="ghost mini" onclick="aiQuick('把重复或同一件事的多条事实合并成一条')">合并重复</button>
+    <button class="ghost mini" onclick="aiQuick('把缺日期的关键事实按材料补全日期')">补日期</button>
+    <button class="ghost mini" onclick="aiQuick('检查证据编号有没有漏填，能对上材料的补上')">补证据编号</button>
+  </div>
+  <div class="ai-foot">
+    <textarea id="aiInput" rows="2" placeholder="说一句要改什么，例如：F002 和 F003 是同一笔转账，合并成一条"></textarea>
+    <button id="aiSend" onclick="aiSend()">发送</button>
+  </div>
+</aside>
+</main>
+<!-- AI 任务进度（固定在左下，可收成小条） -->
+<div id="taskPanel" class="hidden">
+  <div class="tp-head"><span class="tp-dot"></span><b id="tpTitle">AI 任务</b><span id="tpStatus" class="tp-tag">运行中</span>
+    <button class="tp-x" onclick="taskMin()" title="后台运行">–</button></div>
+  <div class="tp-step" id="tpStep">准备中…</div>
+  <div class="tp-bar"><i id="tpFill"></i></div>
+  <div class="tp-foot"><span id="tpPct">0%</span><span id="tpElapsed">已用时 0 秒</span>
+    <button class="ghost mini" id="tpStop" onclick="stopTask()">停止</button></div>
+</div>
+<div id="taskPill" class="hidden" onclick="taskRestore()"><span class="tp-dot"></span><span id="pillTxt">AI 任务</span></div>
+<div id="toast"></div>
+
+<script>
+const API_BASE = location.pathname.startsWith('/lawdoc') ? '/lawdoc' : '';
+let T=localStorage.getItem('ld_token')||'', USER=null, CASE=null, MODELS=[], DOMAINS=[], EA=null, BILLING='local', DIRTY=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>(Math.round(n*100)/100).toString();
+const ETYPE={comm:'沟通往来',agree:'协议约定',pay:'款项往来',perf:'履行',notice:'通知催告',decision:'决定审批',proc:'诉讼程序',other:'其他'};
+function toast(msg,type){const box=$('toast');const el=document.createElement('div');el.className='t'+(type?' '+type:'');el.textContent=msg;box.appendChild(el);setTimeout(()=>{el.style.opacity='0';el.style.transition='opacity .3s';setTimeout(()=>el.remove(),350)},3000)}
+function busy(btn,on,label){if(!btn)return;if(on){btn.dataset.old=btn.innerHTML;btn.disabled=true;btn.innerHTML='<span class="spin"></span>'+(label||btn.textContent)}else{btn.disabled=false;if(btn.dataset.old)btn.innerHTML=btn.dataset.old}}
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='s'){if(CASE&&CASE.case)  {e.preventDefault();saveCasefile();}}});
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){}
+
+async function api(path,opt={},_retry=true){
+  const headers=Object.assign({'Content-Type':'application/json'},opt.headers||{});
+  if(T)headers['Authorization']='Bearer '+T;
+  const r=await fetch(API_BASE+path,Object.assign({},opt,{headers}));
+  const ct=r.headers.get('content-type')||'';
+  const data=ct.includes('json')?await r.json():await r.text();
+  if(r.status===401&&_retry&&path!='/api/auth/sso'){
+    if(await ssoLogin())return api(path,opt,false);   // 易佳智点登录态过期：静默重登一次
+  }
+  if(!r.ok)throw new Error((data&&data.detail)||data||('HTTP '+r.status));
+  return data;
+}
+function setToken(t,u){T=t;localStorage.setItem('ld_token',t);USER=u;}
+function easyaiToken(){try{const raw=JSON.parse(localStorage.getItem('easyai.auth.tokens.v2')||'{}');return raw.token||''}catch(e){return ''}}
+async function ssoLogin(){
+  const et=easyaiToken(); if(!et) return false;
+  try{const d=await api('/api/auth/sso',{method:'POST',body:JSON.stringify({easyai_token:et})});
+    setToken(d.token,d.user); EA=d.easyai||null; BILLING='easyai'; return true;}catch(e){return false}
+}
+let WX={scene:null,poll:null,timer:null,left:0};
+function wxMask(txt){const m=$('wxMask');if(txt){m.textContent=txt;m.classList.remove('hidden');}else{m.classList.add('hidden');}}
+function togglePwd(){$('pwdBox').classList.toggle('hidden');$('wxBox').classList.toggle('hidden');}
+async function wxStart(){
+  if(WX.poll){clearInterval(WX.poll);WX.poll=null;}
+  if(WX.timer){clearTimeout(WX.timer);WX.timer=null;}
+  WX.scene=null;$('authmsg').textContent='';$('wxHint').textContent='正在生成二维码…';wxMask('');
+  try{
+    const d=await api('/api/auth/wechat/qr',{method:'POST'});
+    WX.scene=d.scene;
+    $('wxQr').src=d.qr;
+    $('wxHint').textContent='请用微信扫一扫并关注「易佳智点」服务号，自动登录（5 分钟内有效）';
+    WX.timer=setTimeout(()=>{if(WX.scene)wxStart();},240000);   // 二维码 5 分钟过期，提前 1 分钟自动换新
+    WX.poll=setInterval(async()=>{
+      if(!WX.scene)return;
+      let s;
+      try{s=await api('/api/auth/wechat/status?scene='+encodeURIComponent(WX.scene));}catch(e){return;}
+      if(s.status==='ok'){
+        clearInterval(WX.poll);WX.poll=null;if(WX.timer){clearTimeout(WX.timer);WX.timer=null;}WX.scene=null;
+        setToken(s.token,s.user);if(s.easyai)EA={...(EA||{}),balance:s.easyai.balance,username:s.easyai.username};
+        enterHome();return;
+      }
+      if(s.status==='error'){clearInterval(WX.poll);WX.poll=null;WX.scene=null;wxMask('二维码失效，请点「刷新二维码」');$('authmsg').textContent=s.error||'';return;}
+      if(s.status==='expired'){clearInterval(WX.poll);WX.poll=null;WX.scene=null;wxMask('二维码已过期，请点「刷新二维码」');return;}
+    },1500);
+  }catch(e){
+    $('wxHint').textContent='二维码获取失败';
+    $('authmsg').textContent=e.message||'请稍后重试';
+  }
+}
+async function boot(){
+  let eaEnabled=false;
+  try{const h=await (await fetch(API_BASE+'/health')).json();eaEnabled=!!h.easyai_login;}catch(e){}
+  if(eaEnabled&&easyaiToken()&&await ssoLogin()){enterHome();return;}
+  if(T){try{const me=await api('/api/me',{},false);USER=me.user;EA=me.easyai||null;BILLING=me.billing||'local';enterHome();return;}catch(e){}}
+  if(eaEnabled){
+    if(await ssoLogin()){enterHome();return;}
+    $('authSub').textContent='微信扫码或账号密码登录';
+    $('wxBox').classList.remove('hidden');$('pwdBox').classList.add('hidden');$('backWxRow').style.display='flex';
+    $('auth').classList.remove('hidden');
+    wxStart();return;
+  }
+  $('authSub').textContent='账号密码登录 / 注册';
+  $('wxBox').classList.add('hidden');$('pwdBox').classList.remove('hidden');
+  $('auth').classList.remove('hidden');
+}
+async function login(){try{const d=await api('/api/auth/login',{method:'POST',body:JSON.stringify({username:$('au').value,password:$('ap').value})});setToken(d.token,d.user);enterHome();}catch(e){$('authmsg').textContent=e.message}}
+async function register(){try{const d=await api('/api/auth/register',{method:'POST',body:JSON.stringify({username:$('au').value,password:$('ap').value})});setToken(d.token,d.user);enterHome();}catch(e){$('authmsg').textContent=e.message}}
+function logout(){T='';localStorage.removeItem('ld_token');location.reload()}
+
+async function enterHome(){
+  if(WX.poll){clearInterval(WX.poll);WX.poll=null;}if(WX.timer){clearTimeout(WX.timer);WX.timer=null;}WX.scene=null;
+  $('auth').classList.add('hidden');$('home').classList.remove('hidden');$('caseView').classList.add('hidden');
+  const bal = BILLING==='easyai' && EA ? `易佳智点余额 ${EA.balance==null?'—':fmt(EA.balance)} 算力` : `${fmt(USER.credits)} 算力`;
+  $('who').innerHTML=`<span>${esc(USER.username)}</span><span class="pill">${esc(bal)}</span><button class="ghost mini" onclick="openAiCfg()">模型设置</button><button class="ghost mini" onclick="logout()">退出</button>`;
+  DOMAINS=(await api('/api/domains')).domains;
+  const mres=await api('/api/models'); MODELS=mres.models||[]; BYOK=mres.byok||null; renderModelSel();
+  if(!$('newDomain').options.length){$('newDomain').innerHTML=DOMAINS.map(d=>`<option value="${d.key}">${esc(d.label)}</option>`).join('')}
+  await loadCases();await loadCredits();
+}
+let BYOK=null, MODEL_TOUCHED=false;
+function renderModelSel(){
+  const sel=$('modelSel'); if(!sel) return;
+  if(sel.dataset.bound!=='1'){sel.dataset.bound='1';sel.addEventListener('change',()=>{MODEL_TOUCHED=true;});}
+  const prev=sel.value;
+  const opts=[];
+  if(BYOK) opts.push(`<option value="byok">${esc(BYOK.name)} · 自带 key 不扣算力</option>`);
+  for(const m of MODELS) opts.push(`<option value="${m.id}">${esc(m.name)} · 输入¥${m.price_in}/M 输出¥${m.price_out}/M</option>`);
+  if(!opts.length) opts.push('<option value="byok">未配置模型 · 请点右上角「模型设置」添加你的大模型</option>');
+  sel.innerHTML=opts.join('');
+  if(!MODEL_TOUCHED && BYOK){sel.value='byok';}
+  else if(prev && (prev==='byok' ? BYOK : MODELS.some(m=>String(m.id)===prev))) sel.value=prev;
+}
+function selModelId(){const v=$('modelSel')?$('modelSel').value:'';return (!v||v==='byok')?'byok':Number(v);}
+let CASES=[];
+async function loadCases(){
+  const d=await api('/api/cases');CASES=d.cases||[];renderCases();renderStats();
+}
+function renderCases(){
+  const q=($('caseQ')?.value||'').trim().toLowerCase();
+  const list=CASES.filter(c=>!q||(c.title||'').toLowerCase().includes(q)||String(c.id)===q);
+  $('caseList').innerHTML=list.map(c=>`<tr><td class="muted">${c.id}</td>
+    <td><b style="font-weight:600">${esc(c.title)}</b></td>
+    <td><span class="tag">${esc((DOMAINS.find(x=>x.key===c.domain)||{}).label||c.domain)}</span></td>
+    <td>${c.n_materials}</td><td>${c.n_facts==null?'—':c.n_facts}</td>
+    <td>${c.built?'<span class="tag g">已生成</span>':'<span class="tag">草稿</span>'}</td>
+    <td><button class="ghost mini" onclick="openCase(${c.id})">打开</button> <button class="ghost mini" onclick="delCase(${c.id},'${esc((c.title||'').replace(/'/g,''))}')">删除</button></td></tr>`).join('')
+    ||`<tr><td colspan="7"><div class="empty">${q?'没有匹配的案件':'还没有案件，先在上面新建一个'}</div></td></tr>`;
+}
+function renderStats(){
+  const n=CASES.length,nb=CASES.filter(c=>c.built).length,nm=CASES.reduce((a,c)=>a+(c.n_materials||0),0),nf=CASES.reduce((a,c)=>a+(c.n_facts||0),0);
+  $('homeStats').innerHTML=[['案件',n],['已生成产物',nb],['材料',nm],['事实',nf]].map(([l,v])=>`<div class="stat"><div class="n">${v}</div><div class="l">${l}</div></div>`).join('');
+}
+async function delCase(id,title){if(!confirm(`删除案件「${title||id}」？材料、底稿和已生成产物都会删掉`))return;try{await api('/api/cases/'+id,{method:'DELETE'});toast('已删除案件','ok');await loadCases();}catch(e){toast('删除失败：'+e.message,'err')}}
+async function loadCredits(){
+  if(BILLING==='easyai'&&EA){$('creditLabel').textContent='易佳智点算力余额';$('creditHome').textContent=EA.balance==null?'—':fmt(EA.balance);}
+  else{$('creditLabel').textContent='算力余额';}
+  const d=await api('/api/credits');USER.credits=d.credits;if(BILLING!=='easyai')$('creditHome').textContent=fmt(d.credits);
+  $('ledger').innerHTML=d.ledger.map(x=>`<tr><td>${new Date(x.created_at*1000).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</td><td>${x.delta>0?'+':''}${fmt(x.delta)}</td><td>${esc(x.reason)}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">暂无</td></tr>';
+  $('runs').innerHTML=d.runs.map(x=>`<tr><td>${new Date(x.created_at*1000).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</td><td>${esc(x.kind)}</td><td>${esc(x.model_name)}</td><td>${fmt(x.credits)}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">暂无</td></tr>';
+}
+async function createCase(){
+  const title=$('newTitle').value.trim()||'未命名案件';
+  try{const d=await api('/api/cases',{method:'POST',body:JSON.stringify({title,domain:$('newDomain').value})});$('newTitle').value='';await openCase(d.id);}catch(e){alert(e.message)}
+}
+function backHome(){CASE=null;$('aiFab').classList.add('hidden');$('aiDrawer').classList.add('hidden');enterHome();}
+function showTab(n){
+  [1,2,3,4,5,6].forEach(i=>{$('tab'+i).classList.toggle('hidden',i!==n);$('tab'+i+'b').classList.toggle('on',i===n)});
+  if(n===6) loadBoardFrame();
+  if(n===2||n===3) requestAnimationFrame(()=>{try{growAll()}catch(e){}});   // 隐藏时 scrollHeight=0，切换后再量
+}
+window.addEventListener('resize',()=>{try{growAll()}catch(e){}});
+async function openCase(id){$('home').classList.add('hidden');$('caseView').classList.remove('hidden');$('aiFab').classList.remove('hidden');$('aiDrawer').classList.add('hidden');await refreshCase(id);showTab(1);}
+function setDirty(v){DIRTY=v;$('dirtyFlag').classList.toggle('hidden',!v);}
+
+function ensureCfShape(){
+  if(!CASE.casefile){CASE.casefile={case:{title:CASE.case.title,program:'',cause:''},materials:[],parties:[],facts:[],claims:[],issues:[],relations:[],uncertainties:[]};}
+  const cf=CASE.casefile;
+  ['parties','facts','claims','issues','relations','uncertainties','materials'].forEach(k=>{if(!Array.isArray(cf[k]))cf[k]=[]});
+  if(!cf.case)cf.case={};
+  return cf;
+}
+async function refreshCase(id){
+  CASE=await api('/api/cases/'+id);
+  $('cvTitle').textContent=CASE.case.title;$('cvDomain').textContent=CASE.domain.label;$('factN').textContent=CASE.casefile?('('+((CASE.casefile.facts||[]).length)+')'):'';
+  $('matList').innerHTML=CASE.materials.map(m=>`<tr><td>${m.id}</td><td>${esc(m.name)}</td><td>${m.chars}</td><td><button class="ghost mini" onclick="viewMaterial(${m.id})">原文</button> <button class="ghost mini" onclick="delMaterial(${m.id})">删除</button></td></tr>`).join('')||'<tr><td colspan="4" class="muted">还没有材料</td></tr>';
+  renderModelSel();
+  $('docChips').innerHTML=CASE.domain.docs.map(d=>`<label class="chip"><input type="checkbox" class="docbox" value="${d}" checked>${esc(CASE.doc_labels[d]||d)}</label>`).join('');
+  renderOpts();
+  renderAll();
+  CUR_BUILDS=CASE.builds||[];renderBuilds();
+  $('cfEditor').value=CASE.casefile?JSON.stringify(CASE.casefile,null,2):'';
+  setDirty(false);
+}
+function renderOpts(){
+  const cf=ensureCfShape();const pl=cf.plan||{};
+  const box=$('optBox'); if(!box) return;
+  const sel=(k,cur,opts)=>`<select data-opt="${k}">${opts.map(o=>`<option ${o===cur?'selected':''}>${o}</option>`).join('')}</select>`;
+  box.innerHTML=`<div class="mini-box" style="background:var(--card2)">
+    <b>出图方案 / 模板</b><div class="muted small" style="margin:4px 0 8px">三问写进《出图方案.docx》；模板与页脚写进课件/重画。改完记得保存底稿。</div>
+    <div class="grid2" style="gap:8px">
+      <input data-opt="plan.audience" value="${esc(pl.audience||'')}" placeholder="给谁看（法官 / 合议庭 / 当事人 / 内部）">
+      <input data-opt="plan.occasion" value="${esc(pl.occasion||'')}" placeholder="在什么场合用（开庭 / 调解 / 内部讨论 / 汇报）">
+      <input data-opt="plan.question" value="${esc(pl.question||'')}" placeholder="要回答什么问题（一句话）">
+      <input data-opt="plan.side" value="${esc(pl.side||'')}" placeholder="代理方（原告 / 被告）">
+    </div>
+    <div class="row" style="margin-top:8px;gap:10px">
+      <label class="muted small">课件配色 ${sel('deck_style', cf.deck_style||'纸墨', ['纸墨','律所蓝','白描'])}</label>
+      <label class="muted small">重画风格 ${sel('redraw_style', ({'奇川':'墨红','歸藏':'简蓝','归藏':'简蓝'}[cf.redraw_style]||cf.redraw_style||'白描'), ['白描','墨红','简蓝'])}</label>
+      <input data-opt="firm" value="${esc(cf.firm||'')}" placeholder="页脚单位名（可空）" style="flex:1;min-width:160px">
+    </div></div>`;
+}
+document.addEventListener('change',e=>{
+  const el=e.target; if(!el.dataset||!el.dataset.opt) return; const cf=ensureCfShape();
+  const k=el.dataset.opt;
+  if(k.startsWith('plan.')){ cf.plan=cf.plan||{}; cf.plan[k.slice(5)]=el.value; }
+  else cf[k]=el.value;
+  setDirty(true);
+});
+function renderAll(){ensureCfShape();renderFactFilters();renderFacts();renderClaims();renderIssues();renderRels();renderEvidence();$('factN').textContent='('+(CASE.casefile.facts||[]).length+')';}
+
+// ---------- 材料 ----------
+async function uploadMaterial(){
+  const fs=[...$('matFile').files];if(!fs.length){$('matMsg').textContent='先选文件（支持 txt/md/docx/pdf/图片）';return}
+  const msg=$('matMsg');let ok=0;const errs=[],notes=[];
+  for(const f of fs){
+    const fd=new FormData();fd.append('name',fs.length===1?($('matName').value.trim()||f.name):f.name);fd.append('file',f);
+    try{
+      const r=await fetch(`${API_BASE}/api/cases/${CASE.case.id}/materials`,{method:'POST',headers:{'Authorization':'Bearer '+T},body:fd});
+      const d=await r.json();
+      if(r.ok){ok++;if(d.ocr_pages){notes.push(`${f.name}：OCR ${d.ocr_pages} 页，扣 ${d.ocr_credits} 算力${d.easyai_balance!=null?'（易佳智点余额 '+fmt(d.easyai_balance)+'）':''}`);}}
+      else{errs.push((d.detail||'上传失败'))}
+    }catch(e){errs.push(f.name+'：'+e.message)}
+  }
+  msg.textContent=(ok?`已上传 ${ok} 份`:'')+(notes.length?(' · '+notes.join('；')):'')+(errs.length?(' · '+errs.join('；')):'');
+  msg.style.color=errs.length?'var(--accent)':'var(--jade)';
+  if(ok){toast('已上传 '+ok+' 份材料','ok');$('matName').value='';$('matFile').value='';await refreshCase(CASE.case.id);}
+  if(errs.length)toast('有 '+errs.length+' 份失败：'+errs[0],'err');
+}
+async function uploadPaste(){
+  const text=$('matText').value.trim();if(!text){$('matMsg').textContent='粘贴点内容';return}
+  const fd=new FormData();fd.append('name',$('matName').value.trim()||`材料${CASE.materials.length+1}`);fd.append('text',text);
+  const r=await fetch(`${API_BASE}/api/cases/${CASE.case.id}/materials`,{method:'POST',headers:{'Authorization':'Bearer '+T},body:fd});
+  const d=await r.json();if(!r.ok){$('matMsg').textContent=d.detail||'保存失败';return}
+  $('matText').value='';$('matName').value='';$('matMsg').textContent=`已保存（${d.chars} 字）`;$('matMsg').style.color='var(--jade)';toast('材料已保存','ok');await refreshCase(CASE.case.id);
+}
+async function viewMaterial(mid){const m=await api(`/api/cases/${CASE.case.id}/materials/${mid}`);$('matViewHead').textContent=`${m.name} · ${m.text.length} 字`;$('matViewBox').textContent=m.text;$('matView').classList.remove('hidden');$('matView').scrollIntoView({behavior:'smooth'});}
+async function delMaterial(mid){if(!confirm('删除这份材料？'))return;await api(`/api/cases/${CASE.case.id}/materials/${mid}`,{method:'DELETE'});await refreshCase(CASE.case.id);}
+
+// ---------- 事实 ----------
+function renderFactFilters(){
+  const cf=ensureCfShape();const p=$('fp'),e=$('fe');const pv=p.value,ev=e.value;
+  p.innerHTML='<option value="">全部主体</option>'+cf.parties.map(x=>`<option value="${esc(x.pid)}">${esc(x.name||x.pid)}</option>`).join('');
+  e.innerHTML='<option value="">全部类型</option>'+Object.entries(ETYPE).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  p.value=pv;e.value=ev;
+}
+function filteredFacts(){
+  const cf=CASE.casefile;const q=$('q').value.trim().toLowerCase(),pf=$('fp').value,ef=$('fe').value,ko=$('fk').checked;
+  const out=[];
+  cf.facts.forEach((f,i)=>{
+    if(pf&&!(f.parties||[]).includes(pf))return;
+    if(ef&&(f.etype||'other')!==ef)return;
+    if(ko&&!f.key)return;
+    if(q&&!((f.date||'')+' '+(f.item||'')+' '+(f.content||'')+' '+(f.evidence_no||'')+' '+(f.locator||'')).toLowerCase().includes(q))return;
+    out.push([i,f]);
+  });
+  return out;
+}
+function partyOptions(sel){
+  const cf=CASE.casefile;
+  return cf.parties.map(p=>`<option value="${esc(p.pid)}" ${(sel||[]).includes(p.pid)?'selected':''}>${esc(p.name||p.pid)}</option>`).join('');
+}
+function autoGrow(el){if(!el||el.tagName!=='TEXTAREA')return;el.style.height='auto';const min=el.classList.contains('cell-1')?36:44;el.style.height=Math.max(min,Math.min(el.scrollHeight+2,640))+'px';}
+function growAll(){document.querySelectorAll('table textarea, #issuesBox textarea').forEach(autoGrow);}
+function renderFacts(){
+  const cf=ensureCfShape();
+  const list=filteredFacts();
+  $('factRows').innerHTML=list.map(([i,f])=>{
+    const ms=(f.parties||[]);
+    return `<tr data-i="${i}">
+      <td><span class="tag">${esc(f.fid||('F'+(i+1)))}</span>${f.key?'<span class="tag k">关键</span>':''}${f.quote_ok===false?'<span class="tag w" title="照录内容未能在材料原文里逐字匹配，请核对">待核</span>':''}</td>
+      <td><input class="cell-sm" data-i="${i}" data-k="date" value="${esc(f.date||'')}" placeholder="YYYY-MM-DD">
+          <select class="cell-sm" data-i="${i}" data-k="date_certainty" style="margin-top:4px" title="日期精度">
+            ${['day','month','year','range'].map(x=>`<option value="${x}" ${(f.date_certainty||'day')===x?'selected':''}>${({day:'到日',month:'到月',year:'到年',range:'区间'})[x]}</option>`).join('')}
+          </select></td>
+      <td><textarea class="cell cell-1" data-i="${i}" data-k="item" rows="2">${esc(f.item||'')}</textarea>
+          <select class="cell-sm" data-i="${i}" data-k="etype" style="margin-top:4px">${Object.entries(ETYPE).map(([k,v])=>`<option value="${k}" ${(f.etype||'other')===k?'selected':''}>${v}</option>`).join('')}</select></td>
+      <td><textarea class="cell" data-i="${i}" data-k="content" rows="2">${esc(f.content||'')}</textarea></td>
+      <td><div class="partybox">${cf.parties.length?cf.parties.map(p=>`<label title="${esc(p.name||p.pid)}"><input type="checkbox" data-i="${i}" data-k="parties" value="${esc(p.pid)}" ${ms.includes(p.pid)?'checked':''}><span>${esc(p.name||p.pid)}</span></label>`).join(''):'<span class="none">底稿里还没有当事人</span>'}</div></td>
+      <td><input class="cell-sm" data-i="${i}" data-k="evidence_no" value="${esc(f.evidence_no||'')}" placeholder="证据编号">
+          <input class="cell-sm" data-i="${i}" data-k="locator" value="${esc(f.locator||'')}" placeholder="页码/段落" style="margin-top:4px">
+          <input class="cell-sm" data-i="${i}" data-k="mid" value="${esc(f.mid||'')}" placeholder="材料 mid" style="margin-top:4px"></td>
+      <td><button class="ghost mini" onclick="showSrc(${i})">出处</button>
+          <button class="ghost mini" onclick="toggleKey(${i})">${f.key?'取消关键':'标关键'}</button>
+          <button class="ghost mini" onclick="delFact(${i})">删</button></td></tr>`;
+  }).join('')||'<tr><td colspan="7" class="muted">还没有事实。先「智能抽取事实」，或点「新增事实」手工录入。</td></tr>';
+  $('factCount').textContent='显示 '+list.length+' / '+cf.facts.length+' 项 · 中间列的文本修改会自动写入底稿（记得点保存）';
+  growAll();
+}
+document.addEventListener('input',e=>{
+  const el=e.target;if(!el.dataset||el.dataset.i===undefined||!el.dataset.k)return;
+  if(!CASE||!CASE.casefile)return;
+  if(el.dataset.c)return;                       // 争点/主张/关系由下面的监听器处理
+  if(el.type==='checkbox')return;               // 主体勾选走 change
+  const i=+el.dataset.i,k=el.dataset.k,f=CASE.casefile.facts[i];if(!f)return;
+  if(k==='key')return;
+  f[k]=el.value;setDirty(true);
+  if(el.tagName==='TEXTAREA')autoGrow(el);
+});
+document.addEventListener('change',e=>{
+  const el=e.target;if(!el.dataset||el.dataset.i===undefined||!el.dataset.k)return;
+  if(!CASE||!CASE.casefile)return;
+  if(el.dataset.c)return;
+  const i=+el.dataset.i,k=el.dataset.k,f=CASE.casefile.facts[i];if(!f)return;
+  if(k==='parties'&&el.type==='checkbox'){
+    const box=el.closest('.partybox');
+    f.parties=box?[...box.querySelectorAll('input[type=checkbox]:checked')].map(x=>x.value):[];
+    setDirty(true);return;
+  }
+  if(k==='parties'){f.parties=[...el.selectedOptions].map(o=>o.value);setDirty(true);return;}
+  if(k==='key'){f.key=el.checked;renderFacts();return;}
+  f[k]=el.value;setDirty(true);
+});
+function showSrc(i){
+  const f=CASE.casefile.facts[i];if(!f)return;
+  const mats={};CASE.materials.forEach(m=>{});
+  $('srcHead').textContent=(f.fid||('F'+(i+1)))+' · '+(f.item||'')+' · 出处 '+(f.mid||'')+' '+(f.locator||'');
+  const mid=f.mid||'';const mm=CASE.materials;
+  // 取原文：按 mid 拉取材料文本；找不到就提示
+  api(`/api/cases/${CASE.case.id}/materials/${mid.replace(/^M0*/,'')}`).then(m=>{
+    const txt=m.text||'';const target=(f.content||'').replace(/\s+/g,'').slice(0,40);
+    let s=-1;
+    for(let p=0;p<txt.length;p++){if(txt.slice(p,p+200).replace(/\s+/g,'').startsWith(target)){s=p;break}}
+    if(s>=0){$('srcBox').innerHTML=esc(txt.slice(Math.max(0,s-120),s))+'<mark>'+esc(txt.slice(s,s+(f.content||'').length+5))+'</mark>'+esc(txt.slice(s+(f.content||'').length+5,s+(f.content||'').length+165));}
+    else $('srcBox').textContent=txt.slice(0,1500)||'（材料为空）';
+  }).catch(()=>{$('srcBox').textContent='（找不到材料 '+mid+' 的原文，可在「材料」页查看）';});
+  $('srcCard').classList.remove('hidden');$('srcCard').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function addFact(){
+  const cf=ensureCfShape();
+  const n=cf.facts.length+1;
+  cf.facts.push({fid:'F'+String(n).padStart(3,'0'),date:'',date_certainty:'day',item:'',content:'',etype:'other',parties:[],mid:'',locator:'',evidence_no:'',evidence_status:'',new_evidence:false});
+  setDirty(true);renderAll();
+}
+function delFact(i){const cf=CASE.casefile;if(!confirm('删除这条事实？'))return;cf.facts.splice(i,1);setDirty(true);renderAll();}
+function toggleKey(i){const f=CASE.casefile.facts[i];f.key=!f.key;setDirty(true);renderFacts();}
+function renumberFacts(){CASE.casefile.facts.forEach((f,i)=>f.fid='F'+String(i+1).padStart(3,'0'));setDirty(true);renderAll();}
+$('q').oninput=renderFacts;$('fp').onchange=renderFacts;$('fe').onchange=renderFacts;$('fk').onchange=renderFacts;
+
+// ---------- AI 任务面板 ----------
+let TASK=null;
+const TP_LABEL={extract:'智能抽取事实',analyze:'提炼争点与关系',build:'生成文书'};
+function _tpRender(t){
+  $('tpTitle').textContent=t.title||TP_LABEL[t.kind]||'AI 任务';
+  $('tpStep').textContent=t.step||'处理中…';
+  const p=Math.round(t.pct||0);
+  $('tpPct').textContent=p+'%';$('tpFill').style.width=p+'%';
+  $('tpElapsed').textContent='已用时 '+Math.round(t.elapsed||0)+' 秒';
+  const st=$('tpStatus');
+  st.className='tp-tag'+(t.status==='error'?' err':(t.status==='cancelled'?' mut':''));
+  st.textContent=({running:'运行中',done:'完成',error:'失败',cancelled:'已停止'})[t.status]||t.status;
+  $('tpStop').style.display=t.status==='running'?'inline-block':'none';
+  $('pillTxt').textContent=(t.title||'AI 任务')+' · '+p+'%';
+}
+function taskMin(){$('taskPanel').classList.add('hidden');$('taskPill').classList.remove('hidden');}
+function taskRestore(){$('taskPanel').classList.remove('hidden');$('taskPill').classList.add('hidden');}
+async function stopTask(){if(!TASK)return;$('tpStop').disabled=true;try{await api('/api/tasks/'+TASK.id+'/cancel',{method:'POST'});}catch(e){}}
+async function startTask(kind,body,onDone){
+  const d=await api(`/api/cases/${CASE.case.id}/tasks`,{method:'POST',body:JSON.stringify(Object.assign({kind},body||{}))});
+  if(TASK&&TASK.timer)clearInterval(TASK.timer);
+  TASK={id:d.id,kind,title:d.title,cb:onDone,timer:null};
+  $('tpStop').disabled=false;
+  _tpRender(d);taskRestore();
+  TASK.timer=setInterval(async()=>{
+    if(!TASK)return;
+    let t;try{t=await api('/api/tasks/'+TASK.id);}catch(e){return;}
+    _tpRender(t);
+    if(t.status==='running')return;
+    clearInterval(TASK.timer);
+    const cb=TASK.cb;TASK=null;
+    setTimeout(()=>{if(!TASK){$('taskPanel').classList.add('hidden');$('taskPill').classList.add('hidden');}},2200);
+    if(t.status==='done')cb&&cb(t.result,null,'done');
+    else if(t.status==='cancelled')cb&&cb(null,null,'cancelled',t.step||'');
+    else cb&&cb(null,t.error||'未知错误','error');
+  },700);
+}
+
+async function runExtract(){
+  const btn=$('extractBtn');if(!$('modelSel').value){toast('先选一个模型','err');return}
+  try{ if(DIRTY) await saveCasefile(); }catch(e){}
+  busy(btn,true,'抽取中…');$('extractMsg').textContent='';
+  try{
+    await startTask('extract',{model_id:selModelId()}, async (d,err,st)=>{
+      busy(btn,false);
+      if(st==='cancelled'){$('extractMsg').textContent='已停止等待（模型返回后底稿仍会写入，稍后自动刷新）';$('extractMsg').style.color='var(--muted)';setTimeout(()=>refreshCase(CASE.case.id).catch(()=>{}),9000);return;}
+      if(err){$('extractMsg').textContent='失败：'+err;$('extractMsg').style.color='var(--accent)';toast('抽取失败：'+err,'err');return;}
+      let msg=`完成：${d.facts} 条事实 · 约 ${d.credits} 算力（输入 ${d.prompt_tokens} / 输出 ${d.completion_tokens} tokens）`;
+      if(d.chunks&&d.chunks>1)msg+=` · 材料较长，分 ${d.chunks} 批读取`;
+      if(d.verify&&d.verify.unverified)msg+=` · ${d.verify.unverified} 条照录未在原文找到（已标「待核」）`;
+      if(d.billed==='easyai'){msg+=` · 已从易佳智点余额扣费${d.easyai_balance!=null?('，余额 '+fmt(d.easyai_balance)+' 算力'):''}`;EA={...(EA||{}),balance:d.easyai_balance};}
+      $('extractMsg').textContent=msg;$('extractMsg').style.color='var(--jade)';toast('抽取完成：'+d.facts+' 条事实','ok');await refreshCase(CASE.case.id);
+    });
+  }catch(e){busy(btn,false);$('extractMsg').textContent='失败：'+e.message;$('extractMsg').style.color='var(--accent)';toast('抽取失败：'+e.message,'err');}
+}
+async function saveCasefile(){
+  try{
+    const d=await api(`/api/cases/${CASE.case.id}/casefile`,{method:'PUT',body:JSON.stringify({casefile:CASE.casefile})});
+    $('cfMsg').textContent='已保存 '+d.facts+' 条事实';$('cfMsg').style.color='var(--jade)';toast('底稿已保存','ok');setDirty(false);$('cfEditor').value=JSON.stringify(CASE.casefile,null,2);
+    $('factN').textContent='('+d.facts+')';
+  }catch(e){$('cfMsg').textContent='保存失败：'+e.message}
+}
+function cfFromEditor(){
+  try{const j=JSON.parse($('cfEditor').value);CASE.casefile=j;setDirty(true);renderAll();$('cfMsg').textContent='已载入编辑器内容（未保存）';}
+  catch(e){$('cfMsg').textContent='JSON 解析失败：'+e.message}
+}
+
+// ---------- 争点 · 关系 ----------
+function addClaim(){const cf=ensureCfShape();cf.claims.push({cid:'C'+(cf.claims.length+1),by:(cf.parties[0]||{}).pid||'',text:'',basis:''});setDirty(true);renderClaims();}
+function renderClaims(){
+  const cf=ensureCfShape();
+  $('claimsBox').innerHTML=cf.claims.map((c,i)=>`<div class="mini-box"><div class="row">
+    <select data-c="claim" data-i="${i}" data-k="by">${cf.parties.map(p=>`<option value="${esc(p.pid)}" ${c.by===p.pid?'selected':''}>${esc(p.name||p.pid)}</option>`).join('')}</select>
+    <input class="grow" data-c="claim" data-i="${i}" data-k="text" value="${esc(c.text||'')}" placeholder="诉讼请求 / 主张（照录）">
+    <input style="width:180px" data-c="claim" data-i="${i}" data-k="basis" value="${esc(c.basis||'')}" placeholder="依据（可空）">
+    <button class="ghost mini" onclick="delItem('claims',${i})">删</button></div></div>`).join('')||'<p class="muted">还没有主张</p>';
+}
+function addIssue(){const cf=ensureCfShape();cf.issues.push({iid:'I'+(cf.issues.length+1),title:'',requirement:'',decisive:false,claim:'',counter:'',focus:'',fact_fids:[]});setDirty(true);renderIssues();}
+function renderIssues(){
+  const cf=ensureCfShape();
+  $('issuesBox').innerHTML=cf.issues.map((it,i)=>`<div class="mini-box"><div class="row">
+    <b>${esc(it.iid||('I'+(i+1)))}</b>
+    <input class="grow" data-c="issue" data-i="${i}" data-k="title" value="${esc(it.title||'')}" placeholder="争议焦点（中立短句）">
+    <label class="muted" title="该争点成立与否直接决定诉讼请求成立与否"><input type="checkbox" data-c="issue" data-i="${i}" data-k="decisive" ${it.decisive?'checked':''}> 决定性要件</label>
+    <input style="width:120px" data-c="issue" data-i="${i}" data-k="fact_fids" value="${esc((it.fact_fids||[]).join(','))}" placeholder="关联事实 F001">
+    <button class="ghost mini" onclick="delItem('issues',${i})">删</button></div>
+    <input style="width:100%;margin-top:6px" data-c="issue" data-i="${i}" data-k="requirement" value="${esc(it.requirement||'')}" placeholder="对应要件 / 规则（可空）">
+    <div class="grid2" style="margin-top:8px">
+      <textarea rows="2" data-c="issue" data-i="${i}" data-k="claim" placeholder="一方主张（照录）">${esc(it.claim||'')}</textarea>
+      <textarea rows="2" data-c="issue" data-i="${i}" data-k="counter" placeholder="对方抗辩（照录）">${esc(it.counter||'')}</textarea>
+    </div>
+    <input style="width:100%;margin-top:6px" data-c="issue" data-i="${i}" data-k="focus" value="${esc(it.focus||'')}" placeholder="待证事实 / 法院审查要点"></div>`).join('')||'<p class="muted">还没有争点</p>';
+  growAll();
+}
+function addRelation(){const cf=ensureCfShape();const a=(cf.parties[0]||{}).pid||'',b=(cf.parties[1]||cf.parties[0]||{}).pid||'';cf.relations.push({rid:'R'+(cf.relations.length+1),from:a,to:b,kind:'',object:'',basis:'',fact_fid:''});setDirty(true);renderRels();}
+function renderRels(){
+  const cf=ensureCfShape();
+  const opts=v=>cf.parties.map(p=>`<option value="${esc(p.pid)}" ${v===p.pid?'selected':''}>${esc(p.name||p.pid)}</option>`).join('');
+  $('relsBox').innerHTML=cf.relations.map((r,i)=>`<div class="mini-box"><div class="row">
+    <select data-c="rel" data-i="${i}" data-k="from">${opts(r.from)}</select>
+    <span class="muted">→</span>
+    <select data-c="rel" data-i="${i}" data-k="to">${opts(r.to)}</select>
+    <input style="width:120px" data-c="rel" data-i="${i}" data-k="kind" value="${esc(r.kind||'')}" placeholder="类型（合同/借贷…）">
+    <input style="width:150px" data-c="rel" data-i="${i}" data-k="object" value="${esc(r.object||'')}" placeholder="标的">
+    <input class="grow" data-c="rel" data-i="${i}" data-k="basis" value="${esc(r.basis||'')}" placeholder="依据（条款/材料）">
+    <input style="width:100px" data-c="rel" data-i="${i}" data-k="fact_fid" value="${esc(r.fact_fid||'')}" placeholder="事实 F001">
+    <button class="ghost mini" onclick="delItem('relations',${i})">删</button></div></div>`).join('')||'<p class="muted">还没有关系</p>';
+}
+function delItem(kind,i){CASE.casefile[kind].splice(i,1);setDirty(true);renderAll();}
+document.addEventListener('input',e=>{
+  const el=e.target;if(!el.dataset||!el.dataset.c)return;
+  if(!CASE||!CASE.casefile)return;
+  const arr={claim:'claims',issue:'issues',rel:'relations'}[el.dataset.c];if(!arr)return;
+  const it=CASE.casefile[arr][+el.dataset.i];if(!it)return;
+  if(el.dataset.k==='fact_fids')it.fact_fids=el.value.split(/[,\s，]+/).filter(Boolean);
+  else if(el.type==='checkbox')it[el.dataset.k]=el.checked;
+  else it[el.dataset.k]=el.value;
+  setDirty(true);
+  if(el.tagName==='TEXTAREA')autoGrow(el);
+});
+
+async function runAnalyze(){
+  const btn=$('analyzeBtn');if(!$('modelSel').value){toast('先选一个模型（在「事实」页）','err');return}
+  try{ if(DIRTY) await saveCasefile(); }catch(e){}
+  busy(btn,true,'分析中…');$('analyzeMsg').textContent='';
+  try{
+    await startTask('analyze',{model_id:selModelId()}, async (d,err,st)=>{
+      busy(btn,false);
+      if(st==='cancelled'){$('analyzeMsg').textContent='已停止等待（模型返回后争点仍会写入，稍后自动刷新）';$('analyzeMsg').style.color='var(--muted)';setTimeout(()=>refreshCase(CASE.case.id).catch(()=>{}),9000);return;}
+      if(err){$('analyzeMsg').textContent='失败：'+err;$('analyzeMsg').style.color='var(--accent)';toast('分析失败：'+err,'err');return;}
+      let m=`完成：主张 ${d.claims} · 争点 ${d.issues} · 关系 ${d.relations} · 约 ${d.credits} 算力`;
+      if(d.billed==='easyai'&&d.easyai_balance!=null)m+=`（易佳智点余额 ${fmt(d.easyai_balance)}）`;
+      if(d.note)m+=` · ${d.note}`;
+      $('analyzeMsg').textContent=m;$('analyzeMsg').style.color='var(--jade)';toast('已提炼 '+d.issues+' 个争点','ok');
+      await refreshCase(CASE.case.id);
+    });
+  }catch(e){busy(btn,false);$('analyzeMsg').textContent='失败：'+e.message;$('analyzeMsg').style.color='var(--accent)';toast('分析失败：'+e.message,'err');}
+}
+
+// ---------- 证据 ----------
+function renderEvidence(){
+  const cf=ensureCfShape();const names={};cf.materials.forEach(m=>names[m.mid]=m.name);
+  const map={};
+  cf.facts.forEach(f=>{if(!f.evidence_no)return;const k=f.evidence_no;(map[k]=map[k]||{no:k,names:new Set(),proofs:[],fids:[],status:new Set()});
+    if(names[f.mid])map[k].names.add(names[f.mid]);map[k].proofs.push(f.item+'：'+String(f.content||'').slice(0,80));map[k].fids.push(f.fid);if(f.evidence_status)map[k].status.add(f.evidence_status);});
+  const list=Object.values(map).sort((a,b)=>a.no.localeCompare(b.no,'zh'));
+  $('evTable').innerHTML=list.map(e=>`<tr><td>${esc(e.no)}</td><td>${esc([...e.names].join('、')||'—')}</td><td>${esc(e.proofs.join('\n'))}</td><td>${esc(e.fids.join(' '))}</td><td>${esc([...e.status].join('、'))}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">还没有带证据编号的事实</td></tr>';
+}
+
+// ---------- 文书 ----------
+let CUR_BUILDS=[];
+function setAllDocs(v){document.querySelectorAll('.docbox').forEach(x=>x.checked=v);}
+function renderBuilds(){
+  $('builds').innerHTML=CUR_BUILDS.map(b=>`<div class="card" style="padding:12px 14px"><div class="row" style="justify-content:space-between"><div><b>${esc(b.dir)}</b> <span class="muted small">digest ${esc((b.digest||'').slice(0,12))}…</span></div>
+    <a href="${API_BASE}/api/cases/${CASE.case.id}/download_all/${encodeURIComponent(b.dir)}?token=${T}" target="_blank"><button class="ghost mini">下载全部 zip</button></a></div>
+    <div style="margin-top:8px;line-height:2.1">${(b.files||[]).map(f=>`<span class="tag" style="cursor:pointer" onclick="pvOpen('${esc(b.dir)}','${esc(f)}')" title="点击预览">${esc(f)}</span><a class="muted small" style="margin:0 8px 0 2px;text-decoration:none" href="${API_BASE}/api/cases/${CASE.case.id}/download/${encodeURIComponent(b.dir)}/${encodeURIComponent(f)}?token=${T}" target="_blank" title="下载原文件">↓</a>`).join(' ')}</div>
+    <div class="muted small" style="margin-top:4px">点文件名看预览（docx / xlsx / pptx / 图 / 看板）；↓ 下载原文件</div></div>`).join('')||'<p class="muted">还没有生成过</p>';
+}
+function pvOpen(bdir,fname){
+  const u=`${API_BASE}/api/cases/${CASE.case.id}/preview/${encodeURIComponent(bdir)}/${encodeURIComponent(fname)}?token=${T}`;
+  $('pvName').textContent=fname;
+  $('pvFrame').src=u;
+  $('pvDl').href=`${API_BASE}/api/cases/${CASE.case.id}/download/${encodeURIComponent(bdir)}/${encodeURIComponent(fname)}?token=${T}`;
+  $('pvModal').classList.remove('hidden');
+}
+function pvClose(){$('pvModal').classList.add('hidden');$('pvFrame').src='about:blank';}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pvModal').classList.contains('hidden'))pvClose();});
+async function runJudgeDups(btn){
+  if(!CASE) return;
+  const mid=selModelId();
+  if(!mid){toast('先在「事实」页选一个模型','err');return}
+  busy(btn,true,'判定中…');
+  try{
+    const d=await api(`/api/cases/${CASE.id}/vectors/dups/judge`,{method:'POST',body:JSON.stringify({model_id:mid})});
+    $('dupJudgeMsg').textContent=`判定 ${d.judged} 对：同一事实 ${d.same} · 不同 ${d.different} · 未定 ${d.unknown} · ${d.credits} 算力`;
+    if(d.judged) await runBuild(['board']);
+  }catch(e){ toast('判定失败：'+e.message,'err'); }
+  finally{ busy(btn,false); }
+}
+async function runBuild(only){
+  const btn=$('buildBtn');
+  const docs=only||[...document.querySelectorAll('.docbox:checked')].map(x=>x.value);
+  if(!docs.length){toast('至少勾一件文书','err');return}
+  try{ if(DIRTY) await saveCasefile(); }catch(e){}
+  busy(btn,true,'生成中…');
+  $('buildMsg').textContent='';$('buildMsg').style.color='var(--muted)';$('buildWarn').classList.add('hidden');
+  try{
+    await startTask('build',{docs}, async (d,err,st)=>{
+      busy(btn,false);
+      if(st==='cancelled'){$('buildMsg').textContent='已停止生成';$('buildMsg').style.color='var(--muted)';toast('已停止生成','');return;}
+      if(err){$('buildMsg').textContent='失败：'+err;$('buildMsg').style.color='var(--accent)';toast('生成失败：'+err,'err');return;}
+      $('buildMsg').textContent=`完成 ${d.files.length} 个文件 · digest ${d.digest.slice(0,12)}`;$('buildMsg').style.color='var(--jade)';
+      if(d.warnings&&d.warnings.length){$('buildWarn').classList.remove('hidden');$('buildWarn').innerHTML=d.warnings.map(esc).join('<br>');}
+      toast('生成完成：'+d.files.length+' 个文件','ok');
+      await refreshCase(CASE.case.id);
+      if(only) $('boardMsg').textContent='看板已更新';
+    });
+  }catch(e){busy(btn,false);$('buildMsg').textContent='失败：'+e.message;$('buildMsg').style.color='var(--accent)';toast('生成失败：'+e.message,'err');}
+}
+
+// ---------- 看板 ----------
+function loadBoardFrame(){
+  const cands=(CASE.builds||[]).filter(x=>(x.files||[]).some(f=>f==='案件看板.html'))
+    .sort((a,b)=>(b.mtime||0)-(a.mtime||0));
+  const b=cands[0];
+  if(!b){$('boardMsg').textContent='还没有生成看板，点右上角「重新生成看板」';$('boardFrame').innerHTML='';const op=$('boardOpen');if(op)op.style.display='none';return;}
+  $('boardMsg').textContent='当前看板：'+b.dir;
+  const url=`${API_BASE}/api/cases/${CASE.case.id}/download/${encodeURIComponent(b.dir)}/${encodeURIComponent('案件看板.html')}?token=${T}&inline=1`;
+  const op=$('boardOpen');if(op){op.href=url;op.style.display='inline-block'}
+  $('boardFrame').innerHTML=`<iframe src="${url}" style="width:100%;height:920px;border:1px solid var(--line);border-radius:10px;background:#fff"></iframe>`;
+}
+
+
+// ---------- AI 修订对话 ----------
+let AI={busy:false,msgs:[]};
+function aiOpen(){if(!CASE)return;$('aiDrawer').classList.remove('hidden');aiLoad();}
+function aiClose(){$('aiDrawer').classList.add('hidden');}
+async function aiLoad(){
+  try{const d=await api(`/api/cases/${CASE.case.id}/chat`);AI.msgs=d.messages||[];aiRender();}catch(e){}
+}
+function aiRender(){
+  const box=$('aiMsgs');
+  if(!AI.msgs.length){box.innerHTML='<div class="muted small">还没有对话。点下面快捷指令，或者直接说「删掉 F009，那是落款不是事实」。</div>';return;}
+  box.innerHTML=AI.msgs.map(m=>{
+    if(m.role==='user')return `<div class="ai-msg user">${esc(m.content)}</div>`;
+    const ops=(m.applied||[]).map(x=>`<span class="op">${esc(x)}</span>`).join('');
+    const sk=(m.skipped||[]).map(x=>`<span class="op" style="color:var(--accent)">跳过：${esc(x)}</span>`).join('');
+    return `<div class="ai-msg assistant">${esc(m.content)}${(ops||sk)?`<div class="meta">${ops}${sk}</div>`:''}</div>`;
+  }).join('');
+  box.scrollTop=box.scrollHeight;
+}
+function aiQuick(t){$('aiInput').value=t;aiSend();}
+async function aiSend(){
+  if(AI.busy)return;
+  const ta=$('aiInput');const msg=ta.value.trim();if(!msg)return;
+  const mid=$('modelSel').value;if(!mid){toast('先选一个模型（在「事实」页）','err');return;}
+  AI.busy=true;$('aiSend').disabled=true;ta.value='';
+  AI.msgs.push({role:'user',content:msg});aiRender();
+  const box=$('aiMsgs');const tip=document.createElement('div');tip.className='ai-msg assistant';tip.textContent='正在改…';box.appendChild(tip);box.scrollTop=box.scrollHeight;
+  try{
+    const d=await api(`/api/cases/${CASE.case.id}/chat`,{method:'POST',body:JSON.stringify({message:msg,model_id:mid==='byok'?'byok':Number(mid)})});
+    AI.msgs.push({role:'assistant',content:d.reply,applied:d.applied||[],skipped:d.skipped||[]});
+    if(d.casefile){CASE.casefile=d.casefile;renderAll();setDirty(true);}
+    if(d.credits)toast(`已修订 · ${fmt(d.credits)} 算力`,'ok');
+    if(d.easyai_balance!=null){EA={...(EA||{}),balance:d.easyai_balance};}
+    aiRender();try{loadCredits()}catch(e){}
+  }catch(e){
+    tip.textContent='失败了：'+e.message;AI.msgs.pop();
+  }finally{AI.busy=false;$('aiSend').disabled=false;}
+}
+async function aiClear(){if(!confirm('清空对话记录？（底稿改动不会回滚）'))return;await api(`/api/cases/${CASE.case.id}/chat`,{method:'DELETE'});AI.msgs=[];aiRender();}
+
+let AI_CFG=null, RB_TIMER=null;
+async function openAiCfg(){
+  try{
+    AI_CFG=await api('/api/settings/ai');
+    $('byUrl').value=AI_CFG.llm.base_url||'';
+    $('byModel').value=AI_CFG.llm.model||'';
+    $('byKey').value=''; $('byKey').placeholder=AI_CFG.llm.has_key?`已保存 Key（${AI_CFG.llm.api_key_masked}）· 留空不改`:'API Key';
+    $('byLlmMsg').textContent=AI_CFG.llm.ready?'已配置自带大模型，模型下拉可见':'未配置自带大模型';
+    $('emMode').value=AI_CFG.embed.configured_mode||'local';
+    $('emUrl').value=AI_CFG.embed.base_url||'';
+    $('emModel').value=AI_CFG.embed.model||'';
+    $('emDim').value=AI_CFG.embed.dim||'';
+    $('emKey').value=''; $('emKey').placeholder=AI_CFG.embed.has_key?`已保存 Key（${AI_CFG.embed.api_key_masked}）· 留空不改`:'向量 API Key';
+    emModeChange(); renderRebuild(AI_CFG.rebuild);
+    $('aiCfgModal').classList.remove('hidden');
+    if(RB_TIMER)clearInterval(RB_TIMER);
+    RB_TIMER=setInterval(async()=>{
+      try{const d=await api('/api/settings/ai');renderRebuild(d.rebuild);}catch(e){}
+    },2000);
+  }catch(e){toast('读取设置失败：'+e.message,'err')}
+}
+function closeAiCfg(){if(RB_TIMER){clearInterval(RB_TIMER);RB_TIMER=null;}$('aiCfgModal').classList.add('hidden');}
+function emModeChange(){$('emRemoteFields').style.display=$('emMode').value==='remote'?'':'none';
+  $('emCur').textContent=$('emMode').value==='local'?'当前生效：本地 bge-small-zh':'切换并保存后，会自动用新向量模型重算你名下全部案件的向量';}
+function renderRebuild(rb){
+  if(!rb){$('rbInfo').textContent='';return;}
+  $('rbInfo').textContent=rb.running?`正在用新向量模型重算：${rb.done}/${rb.total||'…'}${rb.errors.length?(' · 失败 '+rb.errors.length):''}`
+    :(rb.finished_at?`上次重算完成（共 ${rb.done} 案）${rb.errors.length?(' · 失败：'+rb.errors[0]):''}`:'');
+}
+async function testByok(kind,btn){
+  const msgEl=$(kind==='llm'?'byLlmMsg':'emMsg');
+  busy(btn,true,'测试中…'); msgEl.textContent='';
+  try{
+    const over = kind==='llm' ? {llm_base_url:$('byUrl').value,llm_api_key:$('byKey').value,llm_model:$('byModel').value}
+      : {embed_mode:$('emMode').value,embed_base_url:$('emUrl').value,embed_api_key:$('emKey').value,embed_model:$('emModel').value,embed_dim:$('emDim').value||0};
+    const r=await api('/api/settings/ai/test',{method:'POST',body:JSON.stringify({kind,overrides:over})});
+    if(r.ok) msgEl.textContent=kind==='llm'?`✓ 连通（${r.ms}ms）模型 ${r.model} 回复：${r.reply}`:`✓ 向量正常（${r.ms}ms，维度 ${r.dim}）`;
+    else msgEl.textContent='✗ '+(r.error||'连接失败');
+  }catch(e){msgEl.textContent='✗ '+e.message;}
+  finally{busy(btn,false);}
+}
+async function clearByokLlm(btn){
+  if(!confirm('清除自己的大模型配置？（模型下拉里就不再显示「我的大模型」）'))return;
+  try{await api('/api/settings/ai',{method:'PUT',body:JSON.stringify({llm_base_url:'',llm_model:''})});
+    $('byUrl').value='';$('byModel').value='';$('byKey').value='';$('byLlmMsg').textContent='已清除';
+    const mres=await api('/api/models');MODELS=mres.models||[];BYOK=mres.byok||null;renderModelSel();
+  }catch(e){toast(e.message,'err')}
+}
+async function saveAiCfg(btn){
+  busy(btn,true,'保存中…');
+  try{
+    const body={embed_mode:$('emMode').value};
+    if($('byUrl').value.trim()||$('byModel').value.trim()){body.llm_base_url=$('byUrl').value.trim();body.llm_model=$('byModel').value.trim();}
+    if($('byKey').value.trim())body.llm_api_key=$('byKey').value.trim();
+    body.embed_base_url=$('emUrl').value.trim();body.embed_model=$('emModel').value.trim();body.embed_dim=$('emDim').value?+ $('emDim').value:0;
+    if($('emKey').value.trim())body.embed_api_key=$('emKey').value.trim();
+    const d=await api('/api/settings/ai',{method:'PUT',body:JSON.stringify(body)});
+    AI_CFG=d;
+    if(d.llm.ready)$('byLlmMsg').textContent='已保存：模型下拉里的「我的大模型」就是它';
+    renderRebuild(d.rebuild);
+    const mres=await api('/api/models');MODELS=mres.models||[];BYOK=mres.byok||null;MODEL_TOUCHED=false;renderModelSel();
+    toast(d.rebuild_started?'已保存，正在后台用新向量模型重算案件向量':'已保存模型设置','ok');
+  }catch(e){toast('保存失败：'+e.message,'err');}
+  finally{busy(btn,false);}
+}
+
+boot();
+</script>
+</body>
+</html>

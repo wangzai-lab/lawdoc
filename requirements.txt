@@ -1,0 +1,4 @@
+openpyxl==3.1.5
+python-docx==1.2.0
+cairosvg==2.7.1
+pypdf==4.3.1

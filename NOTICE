@@ -1,0 +1,23 @@
+lawdoc
+Copyright (C) 2026 图图 / lawdoc contributors
+
+本项目的文书排版引擎来自上游开源项目：
+
+  New Litigation Visualization (新诉讼可视化) v2.5.0
+  https://github.com/MiaoQichuan/new-litigation-visualization
+  Copyright (c) 2026 缪奇川 (Miao Qichuan)
+  License: MIT (见 upstream/mqc-nlv-2.5.0/LICENSE)
+
+按 MIT 许可，上游 v2.5.0 的七个模块（V1–V7）原样保存在 upstream/mqc-nlv-2.5.0/，
+逐字节未改。本项目只基于 MIT 版本的代码；未使用上游 v3.0.0 及以后（AGPL-3.0）
+的任何代码。本项目自有代码按双许可发布（AGPL-3.0 或商业许可，见 LICENSE 与 COMMERCIAL_LICENSE.md）。
+
+上游模块：V1 诉讼可视化重画 · V2 时间轴大师 · V3 法律关系图大师 ·
+V4 大事记表大师 · V5 庭审对抗图大师 · V6 法律图表大师 · V7 法律课件大师
+
+本仓库随附的默认本地向量模型：bge-small-zh-v1.5（ONNX 量化版）
+  Copyright (c) 2023 Beijing Academy of Artificial Intelligence (BAAI)
+  License: MIT (见 studio/models/bge-small-zh/config.json 或上游 https://huggingface.co/BAAI/bge-small-zh-v1.5)
+
+本项目自有代码以 AGPL-3.0 许可发布，也可依 COMMERCIAL_LICENSE.md 获取单独商业许可；
+上游 MIT 组件（含上述两个 mqc 模块与 bge 模型）的版权声明保留不动。

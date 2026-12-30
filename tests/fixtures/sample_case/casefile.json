@@ -1,0 +1,1109 @@
+{
+  "case": {
+    "title": "华辰精工机械有限公司与明远智造科技有限公司、张承业工业设备采购合同纠纷",
+    "program": "一审",
+    "cause": "买卖合同纠纷"
+  },
+  "materials": [
+    {
+      "mid": "M01",
+      "name": "01-工业设备采购合同（编号HC-MY-20250318）.txt",
+      "medium": "text",
+      "submitted_by": "",
+      "evidence_prefix": "证"
+    },
+    {
+      "mid": "M02",
+      "name": "02-担保承诺书.txt",
+      "medium": "text",
+      "submitted_by": "",
+      "evidence_prefix": "证"
+    },
+    {
+      "mid": "M03",
+      "name": "03-银行转账回单（首付款80万元）.txt",
+      "medium": "text",
+      "submitted_by": "",
+      "evidence_prefix": "证"
+    },
+    {
+      "mid": "M04",
+      "name": "04-送货单与签收单（第一批3台）.txt",
+      "medium": "text",
+      "submitted_by": "",
+      "evidence_prefix": "证"
+    },
+    {
+      "mid": "M05",
+      "name": "05-送货单与签收单（第二、三批共7台）.txt",
+      "medium": "text",
+      "submitted_by": "",
+      "evidence_prefix": "证"
+    },
+    {
+      "mid": "M06",
+      "name": "06-对账确认函（欠付206万元）.txt",
+      "medium": "text",
+      "submitted_by": "",
+      "evidence_prefix": "证"
+    },
+    {
+      "mid": "M07",
+      "name": "07-律师催告函及邮寄签收凭证.txt",
+      "medium": "text",
+      "submitted_by": "",
+      "evidence_prefix": "证"
+    },
+    {
+      "mid": "M08",
+      "name": "08-微信聊天记录摘录（催款与质量抗辩）.txt",
+      "medium": "text",
+      "submitted_by": "",
+      "evidence_prefix": "证"
+    },
+    {
+      "mid": "M09",
+      "name": "09-银行电子回单（2026年4月部分还款20万元）.txt",
+      "medium": "text",
+      "submitted_by": "",
+      "evidence_prefix": "证"
+    }
+  ],
+  "parties": [
+    {
+      "pid": "P1",
+      "name": "华辰精工机械有限公司",
+      "aliases": [
+        "甲方",
+        "卖方",
+        "原告",
+        "贵司",
+        "乙方（对账函中）",
+        "委托人",
+        "乙方"
+      ],
+      "roles_verbatim": [
+        "卖方（甲方）",
+        "原告",
+        "发函单位",
+        "委托人"
+      ],
+      "source": []
+    },
+    {
+      "pid": "P2",
+      "name": "明远智造科技有限公司",
+      "aliases": [
+        "乙方",
+        "买方",
+        "被告",
+        "收货单位",
+        "甲方（对账函中）",
+        "贵司"
+      ],
+      "roles_verbatim": [
+        "买方（乙方）",
+        "被告",
+        "收货单位",
+        "致函对象",
+        "确认单位",
+        "贵司"
+      ],
+      "source": []
+    },
+    {
+      "pid": "P3",
+      "name": "张承业",
+      "aliases": [
+        "丙方",
+        "保证人",
+        "被告",
+        "张承业先生"
+      ],
+      "roles_verbatim": [
+        "保证人（丙方）",
+        "被告",
+        "张承业先生"
+      ],
+      "source": []
+    },
+    {
+      "pid": "P4",
+      "name": "钱思敏",
+      "aliases": [
+        "江苏正衡律师事务所钱思敏律师"
+      ],
+      "roles_verbatim": [
+        "钱思敏律师"
+      ],
+      "source": []
+    },
+    {
+      "pid": "P5",
+      "name": "江苏正衡律师事务所",
+      "aliases": [],
+      "roles_verbatim": [
+        "江苏正衡律师事务所"
+      ],
+      "source": []
+    },
+    {
+      "pid": "P6",
+      "name": "刘志刚",
+      "aliases": [
+        "乙方明远智造法定代表人"
+      ],
+      "roles_verbatim": [
+        "收件人",
+        "乙方明远智造法定代表人"
+      ],
+      "source": []
+    },
+    {
+      "pid": "P7",
+      "name": "周明远",
+      "aliases": [
+        "甲方华辰精工法定代表人"
+      ],
+      "roles_verbatim": [
+        "甲方华辰精工法定代表人"
+      ],
+      "source": []
+    }
+  ],
+  "facts": [
+    {
+      "fid": "F001",
+      "date": "2025-03-18",
+      "date_certainty": "day",
+      "item": "签订工业设备采购合同",
+      "content": "华辰精工机械有限公司（卖方/甲方）与明远智造科技有限公司（买方/乙方）于2025年3月18日在江苏省苏州市工业园区签订工业设备采购合同（编号HC-MY-20250318），甲方向乙方供应HC-850型立式加工中心10台，单价人民币28.6万元（含税），合同总价款人民币286万元。",
+      "etype": "agree",
+      "amount": 2860000,
+      "key": true,
+      "parties": [
+        "P1",
+        "P2"
+      ],
+      "mid": "M01",
+      "locator": "合同编号、签订日期、第一条",
+      "evidence_no": "原证1",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F002",
+      "date": "2025-03-18",
+      "date_certainty": "day",
+      "item": "约定付款方式",
+      "content": "乙方应于合同签订后5个工作日内支付首付款人民币80万元；余款人民币206万元于全部设备验收合格后一次性付清，最迟不晚于2025年12月31日。",
+      "etype": "agree",
+      "amount": 800000,
+      "key": true,
+      "parties": [
+        "P1",
+        "P2"
+      ],
+      "mid": "M01",
+      "locator": "第二条",
+      "evidence_no": "原证1",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F003",
+      "date": "",
+      "date_certainty": "",
+      "item": "约定分批交货与验收",
+      "content": "甲方分三批交货，交货地点为乙方无锡工厂车间。乙方应在每批设备到货之日起7日内完成验收并书面提出质量异议；逾期未提出书面异议的，视为验收合格。",
+      "etype": "agree",
+      "amount": null,
+      "key": true,
+      "parties": [
+        "P1",
+        "P2"
+      ],
+      "mid": "M01",
+      "locator": "第三条",
+      "evidence_no": "原证1",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F004",
+      "date": "",
+      "date_certainty": "",
+      "item": "约定逾期付款违约金",
+      "content": "乙方逾期付款的，每逾期一日按应付未付金额的万分之五向甲方支付违约金。甲方逾期交货的，按同等标准向乙方支付违约金。",
+      "etype": "agree",
+      "amount": null,
+      "key": true,
+      "parties": [
+        "P1",
+        "P2"
+      ],
+      "mid": "M01",
+      "locator": "第四条",
+      "evidence_no": "原证1",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F005",
+      "date": "2025-03-18",
+      "date_certainty": "day",
+      "item": "签订连带责任保证条款",
+      "content": "丙方张承业自愿为乙方在本合同项下的全部货款、违约金及甲方实现债权的费用提供连带责任保证，保证期间为乙方债务履行期限届满之日起三年。",
+      "etype": "agree",
+      "amount": null,
+      "key": true,
+      "parties": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "mid": "M01",
+      "locator": "第五条",
+      "evidence_no": "原证1",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F006",
+      "date": "2025-03-18",
+      "date_certainty": "day",
+      "item": "签订工业设备采购合同",
+      "content": "鉴于贵司与明远智造科技有限公司于2025年3月18日签订编号为HC-MY-20250318的《工业设备采购合同》（合同总价款人民币286万元）",
+      "etype": "agree",
+      "amount": 2860000,
+      "key": true,
+      "parties": [
+        "P1",
+        "P2"
+      ],
+      "mid": "M02",
+      "locator": "鉴于条款",
+      "evidence_no": "原证2",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F007",
+      "date": "2025-03-18",
+      "date_certainty": "day",
+      "item": "出具连带责任保证承诺书",
+      "content": "本人自愿为明远智造科技有限公司在上述合同项下的全部付款义务（包括但不限于货款本金人民币286万元、逾期付款违约金及贵司为实现债权支出的律师费、诉讼费、保全费）承担连带保证责任。",
+      "etype": "agree",
+      "amount": 2860000,
+      "key": true,
+      "parties": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "mid": "M02",
+      "locator": "第一条",
+      "evidence_no": "原证2",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F008",
+      "date": "2025-12-31",
+      "date_certainty": "day",
+      "item": "约定保证期间",
+      "content": "保证期间自主债务履行期限届满之日（即2025年12月31日）起三年，至2028年12月31日止。",
+      "etype": "agree",
+      "amount": null,
+      "key": true,
+      "parties": [
+        "P1",
+        "P3"
+      ],
+      "mid": "M02",
+      "locator": "第二条",
+      "evidence_no": "原证2",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F009",
+      "date": "2025-03-18",
+      "date_certainty": "day",
+      "item": "约定放弃先诉抗辩权",
+      "content": "如明远智造科技有限公司未按期足额支付任何一期款项，贵司有权直接要求本人承担保证责任，本人不以先诉抗辩权或货物质量争议为由拒绝承担保证责任。",
+      "etype": "agree",
+      "amount": null,
+      "key": true,
+      "parties": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "mid": "M02",
+      "locator": "第三条",
+      "evidence_no": "原证2",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F010",
+      "date": "2025-03-22",
+      "date_certainty": "day",
+      "item": "支付合同首付款80万元",
+      "content": "明远智造科技有限公司于2025年3月22日向华辰精工机械有限公司转账人民币800,000.00元，用途/附言：支付HC-MY-20250318合同首付款，交易状态：交易成功。",
+      "etype": "pay",
+      "amount": 800000,
+      "key": true,
+      "parties": [
+        "P2",
+        "P1"
+      ],
+      "mid": "M03",
+      "locator": "回单编号SPDB2025032200891234",
+      "evidence_no": "原证3",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F011",
+      "date": "2025-05-10",
+      "date_certainty": "day",
+      "item": "发送HC-850型立式加工中心3台",
+      "content": "华辰精工机械有限公司送货单，送货单号：HC-SD-20250510-01，合同编号：HC-MY-20250318，发货日期：2025年5月10日，送货方式：甲方委托苏州安达物流有限公司公路运输（车牌号：苏E·D7285），运费由甲方承担。收货单位：明远智造科技有限公司（无锡市新吴区振发路66号车间）。货物明细：HC-850型立式加工中心3台（出厂编号：HC850-2503-001至003），随机附件：操作手册3套、刀柄夹具3套、合格证3份。",
+      "etype": "perf",
+      "amount": null,
+      "key": true,
+      "parties": [
+        "P1",
+        "P2"
+      ],
+      "mid": "M04",
+      "locator": "送货单正文",
+      "evidence_no": "原证4",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F012",
+      "date": "2025-05-12",
+      "date_certainty": "day",
+      "item": "签收3台设备",
+      "content": "上述3台设备于2025年5月12日15时送达指定交货地点，外包装完好，随机资料齐全。收货方仓库管理员赵海燕核对数量无误后签收。签收人：赵海燕，签收日期：2025年5月12日。",
+      "etype": "perf",
+      "amount": null,
+      "key": true,
+      "parties": [
+        "P2"
+      ],
+      "mid": "M04",
+      "locator": "签收记录",
+      "evidence_no": "原证4",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F013",
+      "date": "2025-06-18",
+      "date_certainty": "day",
+      "item": "发货第二批HC-850型加工中心4台",
+      "content": "第二批送货单号：HC-SD-20250618-02，发货日期：2025年6月18日，运输承运方：苏州安达物流有限公司，车牌号：苏E·F1932。货物明细：HC-850型立式加工中心4台（出厂编号：HC850-2503-004至007）。",
+      "etype": "perf",
+      "amount": null,
+      "key": true,
+      "parties": [
+        "P1"
+      ],
+      "mid": "M05",
+      "locator": "第二批送货单",
+      "evidence_no": "原证5",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F014",
+      "date": "2025-06-20",
+      "date_certainty": "day",
+      "item": "签收第二批HC-850型加工中心4台",
+      "content": "签收记录：2025年6月20日11时送达无锡市新吴区振发路66号车间，外包装完好。收货方签收人：设备主管王海波。签收日期：2025年6月20日。收货单位加盖明远智造科技有限公司收货专用章。",
+      "etype": "perf",
+      "amount": null,
+      "key": true,
+      "parties": [
+        "P1",
+        "P2"
+      ],
+      "mid": "M05",
+      "locator": "第二批签收记录",
+      "evidence_no": "原证5",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F015",
+      "date": "2025-07-05",
+      "date_certainty": "day",
+      "item": "发货第三批HC-850型加工中心3台",
+      "content": "第三批送货单号：HC-SD-20250705-03，发货日期：2025年7月5日，运输承运方：苏州安达物流有限公司，车牌号：苏E·D7285。货物明细：HC-850型立式加工中心3台（出厂编号：HC850-2503-008至010）。",
+      "etype": "perf",
+      "amount": null,
+      "key": true,
+      "parties": [
+        "P1"
+      ],
+      "mid": "M05",
+      "locator": "第三批送货单",
+      "evidence_no": "原证5",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F016",
+      "date": "2025-07-06",
+      "date_certainty": "day",
+      "item": "签收第三批HC-850型加工中心3台",
+      "content": "签收记录：2025年7月6日16时送达指定车间，至此合同项下10台HC-850型立式加工中心全部交付完毕，外包装完好、附件齐全。收货方签收人：设备主管王海波。签收日期：2025年7月6日。收货单位加盖明远智造科技有限公司收货专用章。",
+      "etype": "perf",
+      "amount": null,
+      "key": true,
+      "parties": [
+        "P1",
+        "P2"
+      ],
+      "mid": "M05",
+      "locator": "第三批签收记录",
+      "evidence_no": "原证5",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F017",
+      "date": "2025-03-18",
+      "date_certainty": "day",
+      "item": "签订工业设备采购合同",
+      "content": "双方2025年3月18日签订的《工业设备采购合同》（编号HC-MY-20250318）",
+      "etype": "agree",
+      "amount": null,
+      "key": true,
+      "parties": [
+        "P1",
+        "P2"
+      ],
+      "mid": "M06",
+      "locator": "正文第1段",
+      "evidence_no": "原证6",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F018",
+      "date": "2025-09-30",
+      "date_certainty": "day",
+      "item": "交付立式加工中心10台",
+      "content": "甲方累计向乙方交付HC-850型立式加工中心10台，货款总额人民币2,860,000.00元",
+      "etype": "perf",
+      "amount": 2860000,
+      "key": true,
+      "parties": [
+        "P1",
+        "P2"
+      ],
+      "mid": "M06",
+      "locator": "正文第1条",
+      "evidence_no": "原证6",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F019",
+      "date": "2025-03-22",
+      "date_certainty": "day",
+      "item": "支付首付款80万元",
+      "content": "乙方已于2025年3月22日支付首付款人民币800,000.00元",
+      "etype": "pay",
+      "amount": 800000,
+      "key": true,
+      "parties": [
+        "P2",
+        "P1"
+      ],
+      "mid": "M06",
+      "locator": "正文第2条",
+      "evidence_no": "原证6",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F020",
+      "date": "2025-09-30",
+      "date_certainty": "day",
+      "item": "确认尚欠货款206万元",
+      "content": "截至2025年9月30日，乙方尚欠甲方货款人民币2,060,000.00元（大写：贰佰零陆万元整）",
+      "etype": "comm",
+      "amount": 2060000,
+      "key": true,
+      "parties": [
+        "P1",
+        "P2"
+      ],
+      "mid": "M06",
+      "locator": "正文第3条",
+      "evidence_no": "原证6",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F021",
+      "date": "2025-09-30",
+      "date_certainty": "day",
+      "item": "确认欠付货款并承诺付款期限",
+      "content": "本单位已核对上述账目，确认截至2025年9月30日欠付华辰精工机械有限公司货款人民币2,060,000.00元无误。本公司承诺于2025年12月31日前一次性付清全部欠款。",
+      "etype": "comm",
+      "amount": 2060000,
+      "key": true,
+      "parties": [
+        "P2",
+        "P1"
+      ],
+      "mid": "M06",
+      "locator": "回执确认栏",
+      "evidence_no": "原证6",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F022",
+      "date": "2025-07-06",
+      "date_certainty": "day",
+      "item": "交付立式加工中心",
+      "content": "华辰精工机械有限公司已于2025年7月6日前完成全部10台HC-850型立式加工中心的交付义务",
+      "etype": "perf",
+      "amount": null,
+      "key": true,
+      "parties": [
+        "P1",
+        "P2"
+      ],
+      "mid": "M07",
+      "locator": "律师函正文第一段",
+      "evidence_no": "原证7",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F023",
+      "date": "2025-09-30",
+      "date_certainty": "day",
+      "item": "确认欠付货款",
+      "content": "贵司亦盖章确认截至2025年9月30日欠付货款人民币206万元",
+      "etype": "agree",
+      "amount": 2060000,
+      "key": true,
+      "parties": [
+        "P1",
+        "P2"
+      ],
+      "mid": "M07",
+      "locator": "律师函正文第一段",
+      "evidence_no": "原证7",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F024",
+      "date": "2025-12-31",
+      "date_certainty": "day",
+      "item": "付款期限届满",
+      "content": "现付款期限（2025年12月31日）已届满，贵司仍未支付任何尾款",
+      "etype": "other",
+      "amount": null,
+      "key": true,
+      "parties": [
+        "P1",
+        "P2"
+      ],
+      "mid": "M07",
+      "locator": "律师函正文第一段",
+      "evidence_no": "原证7",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F025",
+      "date": "2025-03-18",
+      "date_certainty": "day",
+      "item": "出具保证承诺书",
+      "content": "请张承业先生依2025年3月18日出具的《连带责任保证承诺书》履行连带保证责任",
+      "etype": "agree",
+      "amount": null,
+      "key": true,
+      "parties": [
+        "P3"
+      ],
+      "mid": "M07",
+      "locator": "律师函正文第二段",
+      "evidence_no": "原证7",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F026",
+      "date": "2026-01-12",
+      "date_certainty": "day",
+      "item": "出具律师催告函",
+      "content": "律师函（催告支付货款）（2026）苏正律函字第012号，出具日期：2026年1月12日",
+      "etype": "notice",
+      "amount": null,
+      "key": true,
+      "parties": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "mid": "M07",
+      "locator": "律师函抬头",
+      "evidence_no": "原证7",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F027",
+      "date": "2026-01-15",
+      "date_certainty": "day",
+      "item": "签收律师催告函",
+      "content": "邮件号：EMS108765432109CN，寄件人：钱思敏（江苏正衡律师事务所），收件人：刘志刚（明远智造科技有限公司，无锡市新吴区硕放街道振发路66号）。揽收时间：2026年1月13日11时05分；投递签收时间：2026年1月15日10时28分，签收人：门卫代收（单位收发章）。",
+      "etype": "notice",
+      "amount": null,
+      "key": true,
+      "parties": [
+        "P2",
+        "P4",
+        "P6"
+      ],
+      "mid": "M07",
+      "locator": "附：中国邮政EMS邮寄及投递记录",
+      "evidence_no": "原证7",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F028",
+      "date": "2025-12-28",
+      "date_certainty": "day",
+      "item": "催付206万",
+      "content": "2025年12月28日 15:22 周明远：刘总，对账函上确认的206万月底到期，厂里资金也紧张，麻烦这两天安排一下。",
+      "etype": "notice",
+      "amount": 2060000,
+      "key": true,
+      "parties": [
+        "P7",
+        "P6"
+      ],
+      "mid": "M08",
+      "locator": "2025年12月28日 15:22",
+      "evidence_no": "原证8",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F029",
+      "date": "2025-12-28",
+      "date_certainty": "day",
+      "item": "认可合同款",
+      "content": "2025年12月28日 16:05 刘志刚：周总放心，合同款我们认，就是年底回款慢，1月上旬一定给你打过去。",
+      "etype": "comm",
+      "amount": null,
+      "key": true,
+      "parties": [
+        "P6",
+        "P7"
+      ],
+      "mid": "M08",
+      "locator": "2025年12月28日 16:05",
+      "evidence_no": "原证8",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F030",
+      "date": "2026-01-16",
+      "date_certainty": "day",
+      "item": "送达律师函",
+      "content": "2026年1月16日 09:14 周明远：刘总，律师函昨天已经送到你们厂里了，206万到底什么时候付？",
+      "etype": "notice",
+      "amount": 2060000,
+      "key": true,
+      "parties": [
+        "P7",
+        "P6"
+      ],
+      "mid": "M08",
+      "locator": "2026年1月16日 09:14",
+      "evidence_no": "原证8",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F031",
+      "date": "2026-01-16",
+      "date_certainty": "day",
+      "item": "请求宽限付款",
+      "content": "2026年1月16日 09:31 刘志刚：函收到了，别老走法律程序伤和气。钱我肯定认，现在账上确实紧，给我宽限到4月份。",
+      "etype": "comm",
+      "amount": null,
+      "key": true,
+      "parties": [
+        "P6",
+        "P7"
+      ],
+      "mid": "M08",
+      "locator": "2026年1月16日 09:31",
+      "evidence_no": "原证8",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F032",
+      "date": "2026-03-04",
+      "date_certainty": "day",
+      "item": "提出质量异议",
+      "content": "2026年3月4日 10:18 刘志刚：周总，跟您说一下，你们供的那批HC-850里面有2台主轴异响，加工精度达不到我们订单要求，这批尾款得等设备修好验收了再说。",
+      "etype": "notice",
+      "amount": null,
+      "key": true,
+      "parties": [
+        "P6",
+        "P7"
+      ],
+      "mid": "M08",
+      "locator": "2026年3月4日 10:18",
+      "evidence_no": "原证8",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F033",
+      "date": "2026-03-04",
+      "date_certainty": "day",
+      "item": "主张超异议期",
+      "content": "2026年3月4日 11:02 周明远：刘总，设备去年7月6日就全部签收投用了，合同写的验收异议期是7天，大半年了从来没收到过贵司的书面质量异议。设备平时保养记录也请提供一下。",
+      "etype": "comm",
+      "amount": null,
+      "key": true,
+      "parties": [
+        "P7",
+        "P6"
+      ],
+      "mid": "M08",
+      "locator": "2026年3月4日 11:02",
+      "evidence_no": "原证8",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F034",
+      "date": "2026-03-04",
+      "date_certainty": "day",
+      "item": "承认设备使用",
+      "content": "2026年3月4日 11:20 刘志刚：机器是一直在用，但小毛病确实有，我们内部维修也花了不少钱。",
+      "etype": "comm",
+      "amount": null,
+      "key": false,
+      "parties": [
+        "P6",
+        "P7"
+      ],
+      "mid": "M08",
+      "locator": "2026年3月4日 11:20",
+      "evidence_no": "原证8",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F035",
+      "date": "2026-04-10",
+      "date_certainty": "day",
+      "item": "安排20万货款",
+      "content": "2026年4月10日 14:36 刘志刚：周总，刚让财务先安排了20万货款到你们浦发账户，剩下的186万我争取5月底前结清，违约金能不能商量免掉？",
+      "etype": "pay",
+      "amount": 200000,
+      "key": true,
+      "parties": [
+        "P6",
+        "P7"
+      ],
+      "mid": "M08",
+      "locator": "2026年4月10日 14:36",
+      "evidence_no": "原证8",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F036",
+      "date": "2026-04-10",
+      "date_certainty": "day",
+      "item": "确认186万余额",
+      "content": "2026年4月10日 14:50 周明远：20万已查到账。本金余额186万我们确认，违约金按合同计算，不能在合同之外单方减免。",
+      "etype": "comm",
+      "amount": 1860000,
+      "key": true,
+      "parties": [
+        "P7",
+        "P6"
+      ],
+      "mid": "M08",
+      "locator": "2026年4月10日 14:50",
+      "evidence_no": "原证8",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F037",
+      "date": "2026-04-10",
+      "date_certainty": "day",
+      "item": "支付部分货款20万元",
+      "content": "明远智造科技有限公司向华辰精工机械有限公司转账人民币200,000.00元，用途/附言：归还HC-MY-20250318合同部分货款。交易状态：交易成功。",
+      "etype": "pay",
+      "amount": 200000,
+      "key": true,
+      "parties": [
+        "P1",
+        "P2"
+      ],
+      "mid": "M09",
+      "locator": "回单编号SPDB2026041000776512",
+      "evidence_no": "原证9",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    },
+    {
+      "fid": "F038",
+      "date": "2026-04-10",
+      "date_certainty": "day",
+      "item": "确认累计已付及未付货款",
+      "content": "本次付款后，乙方累计支付货款人民币1,000,000.00元（壹佰万元整），剩余未付货款本金为人民币1,860,000.00元（壹佰捌拾陆万元整）。",
+      "etype": "pay",
+      "amount": 1860000,
+      "key": true,
+      "parties": [
+        "P1",
+        "P2"
+      ],
+      "mid": "M09",
+      "locator": "备注栏",
+      "evidence_no": "原证9",
+      "evidence_status": "有书证",
+      "new_evidence": false
+    }
+  ],
+  "claims": [
+    {
+      "cid": "C1",
+      "by": "P1",
+      "text": "请求判令被告明远智造科技有限公司支付货款本金人民币186万元",
+      "basis": "《工业设备采购合同》第二条、《对账确认函》及2026年4月10日银行电子回单"
+    },
+    {
+      "cid": "C2",
+      "by": "P1",
+      "text": "请求判令被告明远智造科技有限公司支付逾期付款违约金（以未付货款为基数，按合同约定的日万分之五标准计算至实际付清之日止）",
+      "basis": "《工业设备采购合同》第四条"
+    },
+    {
+      "cid": "C3",
+      "by": "P1",
+      "text": "请求判令被告张承业对上述货款本金及违约金承担连带保证责任",
+      "basis": "《连带责任保证承诺书》、《工业设备采购合同》第五条"
+    }
+  ],
+  "issues": [
+    {
+      "iid": "I1",
+      "title": "明远智造是否欠付货款206万元",
+      "requirement": "合同有效成立、卖方已全面交付且验收合格、买方未付余款206万元",
+      "decisive": true,
+      "claim": "华辰精工已完成全部10台HC-850交付，明远智造盖章确认欠付206万元且承诺2025年12月31日前付清，期限届满仍未支付",
+      "counter": "明远智造认可合同款但主张年底回款慢、请求宽限至4月份",
+      "focus": "合同成立与效力、10台设备是否全部交付签收、对账函确认206万元欠款的真实性、付款期限是否届满、20万元部分付款后剩余本金186万元的确认",
+      "fact_fids": [
+        "F001",
+        "F002",
+        "F010",
+        "F016",
+        "F020",
+        "F021",
+        "F023",
+        "F024",
+        "F029",
+        "F031",
+        "F035",
+        "F036",
+        "F037",
+        "F038"
+      ]
+    },
+    {
+      "iid": "I2",
+      "title": "逾期付款违约金是否应按合同计算",
+      "requirement": "合同第四条约定的违约金条款有效、逾期天数及计算基数确定、违约金是否过高需调整",
+      "decisive": true,
+      "claim": "违约金按合同第四条计算（每逾期一日按应付未付金额的万分之五），不能在合同之外单方减免",
+      "counter": "明远智造主张违约金能不能商量免掉",
+      "focus": "违约金条款效力、逾期起算日（2026年1月1日）、计算基数（206万元或部分付款后186万元）、违约金是否过分高于实际损失",
+      "fact_fids": [
+        "F004",
+        "F024",
+        "F035",
+        "F036"
+      ]
+    },
+    {
+      "iid": "I3",
+      "title": "质量异议是否影响尾款支付",
+      "requirement": "买方是否在合同约定7日验收异议期内提出书面质量异议，逾期是否视为验收合格",
+      "decisive": false,
+      "claim": "明远智造主张2台HC-850主轴异响、加工精度不达标，尾款待设备修好验收后再付",
+      "counter": "华辰精工主张设备2025年7月6日全部签收投用，合同约定验收异议期7天，大半年从未收到书面质量异议",
+      "focus": "合同约定的验收异议期（7日）、各批设备签收时间、明远智造是否在异议期内提出书面质量异议、设备实际使用及维护情况",
+      "fact_fids": [
+        "F003",
+        "F012",
+        "F014",
+        "F016",
+        "F032",
+        "F033",
+        "F034"
+      ]
+    },
+    {
+      "iid": "I4",
+      "title": "张承业是否应履行连带保证责任",
+      "requirement": "连带责任保证合同有效成立、保证期间未届满、债权人已在保证期间内主张权利",
+      "decisive": true,
+      "claim": "张承业于2025年3月18日出具《连带责任保证承诺书》，自愿为明远智造全部付款义务承担连带保证责任，保证期间至2028年12月31日",
+      "counter": "",
+      "focus": "《连带责任保证承诺书》及合同第五条的效力、保证范围（货款本金、违约金及实现债权费用）、保证期间是否届满、张承业放弃先诉抗辩权的约定效力",
+      "fact_fids": [
+        "F005",
+        "F007",
+        "F008",
+        "F009",
+        "F025"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "rid": "R1",
+      "from": "P1",
+      "to": "P2",
+      "kind": "买卖",
+      "object": "HC-850型立式加工中心10台（合同总价286万元）",
+      "basis": "工业设备采购合同（编号HC-MY-20250318）第一条",
+      "fact_fid": "F001"
+    },
+    {
+      "rid": "R2",
+      "from": "P3",
+      "to": "P1",
+      "kind": "担保",
+      "object": "明远智造在HC-MY-20250318合同项下全部货款、违约金及实现债权费用",
+      "basis": "工业设备采购合同（编号HC-MY-20250318）第五条；《连带责任保证承诺书》",
+      "fact_fid": "F005"
+    },
+    {
+      "rid": "R3",
+      "from": "P2",
+      "to": "P1",
+      "kind": "合同",
+      "object": "HC-MY-20250318合同项下货款支付义务",
+      "basis": "工业设备采购合同第二条（付款方式）",
+      "fact_fid": "F002"
+    }
+  ],
+  "uncertainties": [
+    "未提供起诉状，主题按工业设备采购合同确定",
+    "仅有合同一份材料，未提供付款凭证、交货记录、验收记录等履行证据，无法确认合同实际履行情况",
+    "未提供诉讼请求，claims和issues暂为空",
+    "未提供起诉状，主题按担保承诺书确定",
+    "材料仅有一份担保承诺书，缺少采购合同原件、付款凭证、催款记录等关键证据",
+    "张承业在材料中身份为'承诺人'（实际控制人），其诉讼地位（被告）系根据担保关系推断",
+    "未提供起诉状，无法确定案件名称、案由、程序及各当事人诉讼地位",
+    "HC-MY-20250318合同的具体内容未在材料中提供，仅从转账附言推断双方存在合同关系",
+    "未提供合同文本，无法确认合同标的及具体条款",
+    "送货单中提及合同编号HC-MY-20250318，但未提供该合同原文，合同具体内容不明",
+    "送货单中'甲方'身份未明确标注，根据上下文推断为华辰精工机械有限公司，但无法确认",
+    "材料仅涉及第一批3台设备，是否存在后续批次不明",
+    "未提供起诉状，案件名称、程序、案由无法确定",
+    "材料仅涉及第二、三批送货签收，第一批送货信息未在本材料中出现",
+    "合同编号HC-MY-20250318暗示合同签订日期为2025年3月18日，但合同文本未提供，无法确认",
+    "当事人诉讼地位（原告/被告）无法从本材料确定",
+    "未提供起诉状，主题按对账确认函确定",
+    "对账确认函中甲乙方称谓与常规用法相反（华辰为发函方/供货方，明远为收函方/购货方），但函中第1条称'甲方累计向乙方交付'，与抬头'致：明远智造科技有限公司'一致，即甲方=华辰、乙方=明远",
+    "未提供《工业设备采购合同》原件，合同具体条款不明",
+    "未提供起诉状，诉讼请求和争议焦点无法从现有材料中确定",
+    "未提供起诉状，主题按律师催告函确定",
+    "材料中未提供买卖合同原件，交付义务及付款期限等事实仅见于律师函转述",
+    "材料中未提供《连带责任保证承诺书》原件，保证关系仅见于律师函转述",
+    "材料中未提供盖章确认欠付货款的书面凭证原件，欠付货款206万元仅见于律师函转述",
+    "未提供起诉状，主题按微信聊天记录摘录确定。",
+    "材料未明确本案程序及各当事人的原告、被告诉讼地位。",
+    "材料未提供对账函、合同、律师函、付款凭证等原始文件，仅见微信聊天记录摘录。",
+    "微信聊天记录摘录称经公证处证据保全，公证书号：（2026）苏苏证字第0567号，但未提供公证书全文。",
+    "周明远被称为甲方华辰精工法定代表人，刘志刚被称为乙方明远智造法定代表人，但材料未明确甲方华辰精工、乙方明远智造是否为独立当事人。",
+    "未提供起诉状，主题按银行电子回单推断为买卖合同纠纷，案由及当事人诉讼地位待起诉状确认",
+    "未提供合同原件，HC-MY-20250318合同的具体条款及总金额无法核实",
+    "备注中累计已付100万元及未付186万元的数据来源于回单备注，未见对账单或合同佐证",
+    "（争点分析）底稿未提供被告方的正式答辩状或反诉请求，被告抗辩仅来自微信聊天记录；20万元部分付款后诉请金额是否应调整为186万元尚需明确；违约金具体计算起止日及金额未在底稿中列明。"
+  ],
+  "material_map": [
+    {
+      "mid": "M01",
+      "material_id": 1,
+      "name": "01-工业设备采购合同（编号HC-MY-20250318）.txt"
+    },
+    {
+      "mid": "M02",
+      "material_id": 2,
+      "name": "02-担保承诺书.txt"
+    },
+    {
+      "mid": "M03",
+      "material_id": 3,
+      "name": "03-银行转账回单（首付款80万元）.txt"
+    },
+    {
+      "mid": "M04",
+      "material_id": 4,
+      "name": "04-送货单与签收单（第一批3台）.txt"
+    },
+    {
+      "mid": "M05",
+      "material_id": 5,
+      "name": "05-送货单与签收单（第二、三批共7台）.txt"
+    },
+    {
+      "mid": "M06",
+      "material_id": 6,
+      "name": "06-对账确认函（欠付206万元）.txt"
+    },
+    {
+      "mid": "M07",
+      "material_id": 7,
+      "name": "07-律师催告函及邮寄签收凭证.txt"
+    },
+    {
+      "mid": "M08",
+      "material_id": 8,
+      "name": "08-微信聊天记录摘录（催款与质量抗辩）.txt"
+    },
+    {
+      "mid": "M09",
+      "material_id": 9,
+      "name": "09-银行电子回单（2026年4月部分还款20万元）.txt"
+    }
+  ],
+  "redraw_style": "墨红"
+}

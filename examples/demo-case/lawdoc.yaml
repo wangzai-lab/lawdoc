@@ -1,0 +1,4 @@
+name: demo-case
+epoch: 2026-01-01T00:00:00Z
+formats: word,excel,brief
+templates: chronicle,evidence,complaint,timeline,board
