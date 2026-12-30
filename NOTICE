@@ -17,7 +17,7 @@ V4 大事记表大师 · V5 庭审对抗图大师 · V6 法律图表大师 · V7
 
 本仓库随附的默认本地向量模型：bge-small-zh-v1.5（ONNX 量化版）
   Copyright (c) 2023 Beijing Academy of Artificial Intelligence (BAAI)
-  License: MIT (见 studio/models/bge-small-zh/config.json 或上游 https://huggingface.co/BAAI/bge-small-zh-v1.5)
+  License: MIT（上游模型卡标注 license: mit；许可全文见 studio/models/bge-small-zh/LICENSE，上游 https://huggingface.co/BAAI/bge-small-zh-v1.5）
 
 本项目自有代码以 AGPL-3.0 许可发布，也可依 COMMERCIAL_LICENSE.md 获取单独商业许可；
 上游 MIT 组件（含上述两个 mqc 模块与 bge 模型）的版权声明保留不动。
