@@ -62,6 +62,7 @@ EXTRACT_SYSTEM = """你是法律事实抽取器，只做搬运，不作法律判
 1. content 尽量原文照录（去掉多余空白），不要编造；date 必须按已知的最粗精度填上：只知年份填 YYYY、只知月份填 YYYY-MM、只知日期填 YYYY-MM-DD，date_certainty 与所填精度一致；确实没有任何日期线索才留空（date 为 null）。
 2. 没有证据编号的事实 evidence_no 填 null。
 3. 材料互相矛盾就各自照录，不修正、不替谁说话。
+4. 字符串内部引用原文一律用中文弯引号“ ”，严禁在 JSON 字符串值里直接放未转义的英文双引号 "；所有 JSON 必须完整闭合。
 4. etype 取最接近的事件类型键；amount 只在原文有明确金额时填数字（元），否则 null；key 表示关键事实。
 5. claims / issues / relations 只写材料里明确写明的内容，材料没写就留空数组，不要推测。
 6. 只抽与本案争议有关的事实：与本案当事人之间的权利义务、案涉标的、争议形成、程序节点直接相关的才抽。下列内容一律不抽（除非它本身就是争议对象）：
@@ -91,38 +92,89 @@ ANALYZE_SYSTEM = """你是法律争点分析助手，只依据给定的事实底
 6. 只输出 JSON。"""
 
 
+def _escape_inner_quotes(s: str) -> str:
+    """把字符串值内部未转义的英文双引号（后接非 ,}]: 结构的字符）转义为 \"，保留原意。"""
+    out = []
+    in_str = False
+    esc = False
+    n = len(s)
+    for i, ch in enumerate(s):
+        if not in_str:
+            out.append(ch)
+            if ch == '"':
+                in_str = True
+            continue
+        if esc:
+            out.append(ch)
+            esc = False
+            continue
+        if ch == "\\":
+            out.append(ch)
+            esc = True
+            continue
+        if ch == '"':
+            j = i + 1
+            while j < n and s[j] in " \t\r\n":
+                j += 1
+            nxt = s[j] if j < n else ""
+            if nxt in (",", "}", "]", ":") or nxt == "":
+                in_str = False
+                out.append(ch)
+            else:
+                out.append('\\"')
+            continue
+        out.append(ch)
+    return "".join(out)
+
+
 def _try_json_loads(s: str):
-    try:
-        return json.loads(s)
-    except Exception:
-        # 容忍模型偶发多写的尾逗号（,} / ,]）
-        cleaned = re.sub(r",\s*([}\]])", r"\1", s)
-        if cleaned != s:
-            try:
-                return json.loads(cleaned)
-            except Exception:
-                return None
+    for cand in (s, re.sub(r",\s*([}\]])", r"\1", s)):
+        try:
+            return json.loads(cand, strict=False)
+        except Exception:
+            pass
+        # 再试修复未转义内引号后的版本
+        try:
+            fixed = _escape_inner_quotes(re.sub(r",\s*([}\]])", r"\1", cand))
+            if fixed != cand:
+                return json.loads(fixed, strict=False)
+        except Exception:
+            pass
     return None
 
 
 def _parse_json(text: str):
-    """从模型输出里取第一个 JSON 对象（容忍 ```json 包裹、缺闭合围栏或前后废话）。"""
-    text = (text or "").strip()
+    """从模型输出取 JSON 对象：容忍 <think>、markdown 围栏、前后废话、尾逗号、字符串内换行与未转义英文引号；
+    整体损坏时再尝试逐字段抢救（至少拿到完整 facts 数组）。"""
+    text = re.sub(r"<think>.*?</think>", "", (text or ""), flags=re.S).strip()
     m = re.search(r"```(?:json)?\s*(.*?)```", text, re.S)
     if m:
         text = m.group(1).strip()
     elif text.startswith("```"):
         text = re.sub(r"^```(?:json)?\s*", "", text)
         text = re.sub(r"\s*```$", "", text).strip()
-    r = _try_json_loads(text)
-    if r is not None:
-        return r
-    i = text.find("{")
-    while i != -1:
-        r = _try_json_loads(text[i:])
-        if r is not None:
+    for cand in (text, text[: text.rfind("}") + 1] if "}" in text else text):
+        r = _try_json_loads(cand)
+        if isinstance(r, dict):
             return r
-        i = text.find("{", i + 1)
+    # 逐字段抢救：字符串内引号修复后，用 raw_decode 在已修复文本上按偏移取各顶层键的值
+    try:
+        fixed = _escape_inner_quotes(re.sub(r",\s*([}\]])", r"\1", text))
+        dec = json.JSONDecoder(strict=False)
+        out = {}
+        for k in ("case", "materials", "parties", "facts", "claims", "issues", "relations", "uncertainties"):
+            for mm in re.finditer(r'"' + k + r'"\s*:\s*', fixed):
+                pos = mm.end()
+                try:
+                    val, _ = dec.raw_decode(fixed, pos)
+                    out[k] = val
+                    break
+                except Exception:
+                    continue
+        if isinstance(out.get("facts"), list):
+            return out
+    except Exception:
+        pass
     return None
 
 
@@ -335,6 +387,9 @@ def _concat_extract(a, b):
     }
 
 
+_GENERIC_ALIAS_NEVER = {"原告", "被告", "申请人", "被申请人"}
+
+
 def _merge_extract(parts, materials=None):
     """把多块/多材料的抽取结果并成一份底稿：当事人按名称重编 pid、事实按内容去重重编 fid、
     争点/关系的 fid/pid 引用跟着改。"""
@@ -363,8 +418,39 @@ def _merge_extract(parts, materials=None):
     name2pid = {}
     by_pid = {}
 
+    def _is_generic(nm, role):
+        return nm == role or nm.startswith(role + "（") or nm.startswith(role + "(")
+
+    # 预扫描别名与诉讼地位，避免 6 块里同一原告分别叫「xx」「原告」「原告（业主）」时被拆成多个人
+    alias_map, role_map = {}, {}
+    for d0 in parts:
+        if not isinstance(d0, dict):
+            continue
+        for p0 in (d0.get("parties") or []):
+            if not isinstance(p0, dict):
+                continue
+            nm0 = (p0.get("name") or "").strip()
+            if not nm0 or any(_is_generic(nm0, r) for r in ("原告", "被告", "申请人", "被申请人")):
+                continue
+            roles = set(p0.get("roles_verbatim") or []) | set(p0.get("aliases") or [])
+            for r in ("原告", "被告"):
+                if r in roles and r not in role_map:
+                    role_map[r] = nm0
+            for a0 in (p0.get("aliases") or []):
+                a0 = (a0 or "").strip()
+                if a0 and a0 not in _GENERIC_ALIAS_NEVER and a0 not in alias_map:
+                    alias_map[a0] = nm0
+
+    def _canon_name(nm):
+        if nm in alias_map:
+            return alias_map[nm]
+        for r in ("原告", "被告", "申请人", "被申请人"):
+            if r in role_map and _is_generic(nm, r):
+                return role_map[r]
+        return nm
+
     def gpid(name):
-        name = (name or "").strip()
+        name = _canon_name((name or "").strip())
         if not name:
             return ""
         if name not in name2pid:
@@ -387,6 +473,8 @@ def _merge_extract(parts, materials=None):
             if not nm:
                 continue
             tgt = by_pid[gpid(nm)]
+            if nm and nm != tgt["name"] and nm not in tgt["aliases"]:
+                tgt["aliases"].append(nm)
             for a in (p.get("aliases") or []):
                 if a and a not in tgt["aliases"]:
                     tgt["aliases"].append(a)
@@ -510,15 +598,19 @@ def verify_casefile(data, materials=None, check_quotes=True, casefile=None):
 
 def _extract_block(base_url, api_key, model, block, hint="", depth=0, _samesafe=0):
     """对一段文本做抽取；输出被截断（finish_reason=length）时把输入对半再分重试（≤2 层）；
-    非截断但 JSON 解析失败/缺 facts 时先在同块上带严格提示重试 1 次（短材料 ≤2400 字也重试，不再直接报错）。
+    非截断但 JSON 解析失败/缺 facts 时先在同块上带严格提示重试 1 次（避免把本来不长的材料拆碎）。
     返回 (data, pt, ct, retries, credits)。"""
     sys_prompt = EXTRACT_SYSTEM + (("\n" + hint) if hint else "")
     user = "以下是案件材料，请按系统要求抽取事实并只输出 JSON：\n\n" + block
+    temp = 0.0
     if _samesafe:
-        user += "\n\n【重试要求】上一次输出无法解析为完整 JSON。请只输出一个完整闭合的纯 JSON 对象（根键含 case/materials/parties/facts/claims/issues/relations/uncertainties），不要 markdown 代码块围栏、不要解释文字。"
+        temp = 0.2
+        user += ("\n\n【重试要求】上一次输出无法解析为完整 JSON（常见原因是字符串内部混入了未转义的英文双引号 \" 或缺少结尾闭合括号）。"
+                 "请重新输出一个完整闭合的纯 JSON 对象（根键含 case/materials/parties/facts/claims/issues/relations/uncertainties）；"
+                 "字符串内的引号一律改用中文弯引号“ ”，不要 markdown 代码块围栏、不要解释文字。")
     content, pt, ct, fr, cr = chat(base_url, api_key, model,
                                [{"role": "system", "content": sys_prompt},
-                                {"role": "user", "content": user}])
+                                {"role": "user", "content": user}], temperature=temp)
     data = _parse_json(content)
     bad = (fr == "length") or (not isinstance(data, dict)) or (not isinstance(data.get("facts"), list))
     if bad and fr != "length" and _samesafe == 0:
@@ -579,12 +671,31 @@ def _anchor_hint(theme_parts, theme):
               "claims 不要新增/改写；不要写「未提供起诉状」。")
 
 
+def _claims_section(theme_text: str) -> str:
+    """取起诉状「诉讼请求 / 仲裁请求 / 申请事项」章节正文（截止「事实与理由」等标题）；找不到章节时返回全文。"""
+    lines = (theme_text or "").splitlines()
+    start = None
+    for i, ln in enumerate(lines):
+        if re.match(r"^\s*(?:[一二三四五六七八九十]+[、.．]\s*)?(诉讼请求|仲裁请求|申请事项|复议请求)\s*$", ln):
+            start = i + 1
+            break
+    if start is None:
+        return theme_text or ""
+    end = len(lines)
+    for j in range(start, len(lines)):
+        if re.match(r"^\s*(?:[一二三四五六七八九十]+[、.．]\s*)?(事实与理由|事实和理由|事实与依据|理由与依据)\s*$", lines[j]):
+            end = j
+            break
+    seg = "\n".join(lines[start:end]).strip()
+    return seg if len(seg) >= 10 else (theme_text or "")
+
+
 def filter_claims_by_theme(data, theme_text):
-    """有起诉状时：claims 只留能在起诉状原文里对上的（其他材料里的「申请/请求」不算诉讼请求）。返回被删条数。"""
+    """有起诉状时：claims 只留能在起诉状「诉讼请求」章节里对上的（事实理由段落的论证/调证申请/尾句不算诉讼请求）。返回被删条数。"""
     claims = data.get("claims") or []
     if not claims or not theme_text:
         return 0
-    t = norm_text(theme_text)
+    t = norm_text(_claims_section(theme_text))
     kept, dropped = [], 0
     for c in claims:
         if not isinstance(c, dict):

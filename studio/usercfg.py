@@ -79,9 +79,11 @@ def check_base_url(url, field="base_url"):
     if not u.hostname:
         raise ConfigError(f"{field} 缺少主机名")
     host = u.hostname.lower().rstrip(".")
-    if host in ("localhost", "localhost.localdomain", * _META_HOSTS) or host.endswith(".internal"):
-        if host == "localhost" and _flag("LAWDOC_MODEL_ALLOW_LOCAL", False):
+    if host in ("localhost", "localhost.localdomain", "host.docker.internal", * _META_HOSTS) or host.endswith(".internal"):
+        if host in ("localhost", "host.docker.internal") and _flag("LAWDOC_MODEL_ALLOW_LOCAL", False):
             pass
+        elif host == "host.docker.internal":
+            raise ConfigError(f"{field} 指向宿主机网关（{host}）；Docker 部署连接宿主机 Ollama 等模型时，请在 .env 设置 LAWDOC_MODEL_ALLOW_LOCAL=1 后重试")
         else:
             raise ConfigError(f"{field} 指向本机或元数据服务（{host}），出于安全已拦截")
 

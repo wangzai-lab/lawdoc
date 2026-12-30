@@ -98,4 +98,26 @@ finally:
     llm.chat = orig_chat
 ok("短块坏 JSON 自动重试成功", d6.get("case", {}).get("title") == "短块案" and r6 == 1 and _calls["n"] == 2, (_calls["n"], r6))
 
+# 字符串内未转义英文双引号 / 字符串内换行 / 尾部解释文字 / 局部字段损坏抢救
+p_bad1 = '{"case":{"title":"测试"},"facts":[{"fid":"F001","item":"公告","content":"载明"本次选举产生业委会"决议，涉及金额"五万元"。"}]}\n以上是抽取结果，请查收。'
+d_b1 = llm._parse_json(p_bad1)
+ok("字符串内未转义英文引号与尾部废话自动修复", isinstance(d_b1, dict) and len(d_b1["facts"]) == 1 and "本次选举" in d_b1["facts"][0]["content"], str(d_b1)[:80])
+p_bad2 = '{"facts":[{"fid":"F001","content":"第一行\n第二行"}],"claims":[{"cid":"C1","text":"请求\"坏掉'
+d_b2 = llm._parse_json(p_bad2)
+ok("尾部 claims 损坏时仍可抢救完整 facts 字段", isinstance(d_b2, dict) and isinstance(d_b2.get("facts"), list) and d_b2["facts"][0]["content"] == "第一行\n第二行", str(d_b2)[:80])
+p_think = '<think>思考过程里提到 {"fake": 1}</think>\n```json\n{"facts":[{"fid":"F001","content":"成立"}]}\n```'
+d_b3 = llm._parse_json(p_think)
+ok("think 标签与围栏包裹可正确剥离", isinstance(d_b3, dict) and d_b3["facts"][0]["content"] == "成立", str(d_b3)[:60])
+
+m_alias = llm._merge_extract([
+    {"parties": [{"pid": "P1", "name": "张某某", "aliases": ["原告"]}], "facts": [{"fid": "F1", "item": "a", "content": "c1", "parties": ["P1"]}]},
+    {"parties": [{"pid": "P1", "name": "原告（业主）"}, {"pid": "P2", "name": "业委会", "aliases": ["被告"]}], "facts": [{"fid": "F1", "item": "b", "content": "c2", "parties": ["P1"]}]},
+], None)
+ok("多块泛称当事人按别名/诉讼地位归并", len([p for p in m_alias["parties"] if p["pid"] == m_alias["facts"][1]["parties"][0]]) == 1 and m_alias["facts"][1]["parties"] == [m_alias["facts"][0]["parties"][0]], [(p["pid"], p["name"]) for p in m_alias["parties"]])
+
+th_doc = "民事起诉状\n诉讼请求\n一、判决撤销某决议；\n二、判令被告返还四万五千元。\n事实与理由\n原告认为还应申请调取记录，请求撤销该决定。"
+d_th = {"claims": [{"cid": "C1", "text": "判决撤销某决议"}, {"cid": "C2", "text": "判令被告返还四万五千元"}, {"cid": "C3", "text": "申请调取记录，请求撤销该决定"}]}
+dr = llm.filter_claims_by_theme(d_th, th_doc)
+ok("诉请过滤只对照诉讼请求章节不捞事实理由尾句", dr == 1 and [c["cid"] for c in d_th["claims"]] == ["C1", "C2"], [c["text"] for c in d_th["claims"]])
+
 print("\nALL OK (%d 项)" % ok_n)

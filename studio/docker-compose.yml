@@ -5,6 +5,9 @@ services:
       dockerfile: studio/Dockerfile
     container_name: lawdoc-studio
     restart: unless-stopped
+    extra_hosts:
+      # Linux 宿主机访问宿主机模型（如 Ollama）用 http://host.docker.internal:端口；Mac/Windows Docker Desktop 原生支持
+      - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:3120:3120"
     environment:

@@ -8,7 +8,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2
     && rm -rf /var/lib/apt/lists/*
 
 COPY studio/requirements.txt /app/studio/requirements.txt
-RUN pip install --no-cache-dir -r /app/studio/requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+ARG PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
+RUN pip install --no-cache-dir -r /app/studio/requirements.txt -i ${PIP_INDEX_URL}
 COPY studio /app/studio
 COPY tools /app/tools
 

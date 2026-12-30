@@ -386,7 +386,7 @@ def _decode_bytes(name, raw):
     """把上传文件转成 (纯文本, 需 OCR 的页数)；读不出来就抛 ValueError（带人话原因）。"""
     import re as _re
     ext = os.path.splitext((name or "").lower())[1]
-    if ext in (".txt", ".md", ".csv", ".json"):
+    if ext in (".txt", ".md", ".csv", ".json", ".tsv"):
         for enc in ("utf-8-sig", "utf-8", "gbk", "gb18030"):
             try:
                 return raw.decode(enc), 0
@@ -395,6 +395,34 @@ def _decode_bytes(name, raw):
         return raw.decode("utf-8", "ignore"), 0
     if ext == ".doc":
         raise ValueError("旧版 Word(.doc) 请先另存为 .docx 再上传，或直接粘贴文字")
+    if ext == ".xls":
+        raise ValueError("旧版 Excel(.xls) 请先另存为 .xlsx 再上传")
+    if ext == ".xlsx":
+        from openpyxl import load_workbook
+        wb = load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+        out_lines = []
+        sheets = wb.sheetnames
+        for sname in sheets:
+            ws = wb[sname]
+            rows = []
+            for row in ws.iter_rows(values_only=True):
+                cells = []
+                for v in row:
+                    if v is None:
+                        cells.append("")
+                    elif isinstance(v, float) and v.is_integer():
+                        cells.append(str(int(v)))
+                    else:
+                        cells.append(str(v).replace("\n", " ").strip())
+                line = " | ".join(cells).rstrip(" |")
+                if line.strip():
+                    rows.append(line)
+            if rows:
+                if len(sheets) > 1:
+                    out_lines.append(f"【工作表：{sname}】")
+                out_lines.extend(rows)
+        wb.close()
+        return "\n".join(out_lines), 0
     if ext == ".docx":
         from docx import Document
         d = Document(io.BytesIO(raw))
@@ -457,8 +485,13 @@ def _decode_bytes(name, raw):
     if ext == ".heic":
         raise ValueError("HEIC 暂不支持，请转成 JPG/PNG 再上传")
     if ext in (".html", ".htm"):
-        return _re.sub(r"<[^>]+>", "", raw.decode("utf-8", "ignore")), 0
-    return raw.decode("utf-8", "ignore"), 0
+        h = raw.decode("utf-8", "ignore")
+        h = _re.sub(r"<(script|style)\b[^>]*>.*?</\1>", " ", h, flags=_re.S | _re.I)
+        h = _re.sub(r"(?i)<\s*(br|/p|/div|/tr|/li|/h[1-6])[^>]*>", "\n", h)
+        h = _re.sub(r"<[^>]+>", "", h)
+        lines = [ln.strip() for ln in h.splitlines() if ln.strip()]
+        return "\n".join(lines), 0
+    raise ValueError(f"暂不支持 {ext or '无扩展名'} 格式（支持 txt / md / csv / xlsx / docx / pdf / html / 图片；请转换格式后重传）")
 
 
 def _charge(user, credits, reason, ref=""):
@@ -1077,6 +1110,11 @@ def analyze_case(cid: int, body: dict, user=Depends(_auth)):
     cf["claims"] = data.get("claims") or []
     cf["issues"] = data.get("issues") or []
     cf["relations"] = data.get("relations") or []
+    _mrows = con.execute("SELECT name,text FROM materials WHERE case_id=? ORDER BY id", (cid,)).fetchall()
+    _mats4filter = [{"name": r["name"], "text": r["text"]} for r in _mrows]
+    _th = llm._find_theme_material(_mats4filter)
+    if _th and _th[0] == 0 and _th[1] < len(_mats4filter):
+        llm.filter_claims_by_theme(cf, str(_mats4filter[_th[1]]["text"] or ""))
     for p in (ainfo or {}).get("problems_list") or []:
         cf.setdefault("uncertainties", [])
         if p not in cf["uncertainties"]:

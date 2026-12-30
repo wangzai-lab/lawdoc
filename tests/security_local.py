@@ -103,5 +103,39 @@ r_login_old = c.post("/api/auth/login", json={"username": "alice", "password": "
 ok("关闭注册不影响老用户登录", r_login_old.status_code == 200 and r_login_old.json().get("token"))
 os.environ["LAWDOC_ALLOW_REGISTER"] = "1"
 
+# 5b. 用户上传体验守卫：xlsx 可读、老/二进制格式明确拒绝不塞乱码、HTML 保留换行、Docker 宿主机网关开关
+import io as _io
+from openpyxl import Workbook as _WB
+_wb = _WB(); _ws = _wb.active; _ws.title = "流水"
+_ws.append(["日期", "付款人", "金额"]); _ws.append(["2026-03-01", "张承业", 50000.0])
+_ws2 = _wb.create_sheet("备注"); _ws2.append(["用途：货款保证金"])
+_buf = _io.BytesIO(); _wb.save(_buf)
+rx = c.post(f"/api/cases/{cid}/materials", headers=Ha, data={"name": "流水表"}, files={"file": ("流水.xlsx", _buf.getvalue())})
+ok("xlsx 上传返回 200 且不算 OCR 页数", rx.status_code == 200 and not (rx.json().get("ocr_pages") or 0), rx.status_code)
+if rx.status_code == 200:
+    xid = rx.json()["id"]
+    xtxt = c.get(f"/api/cases/{cid}/materials/{xid}", headers=Ha).json().get("text", "")
+    ok("xlsx 解析出真实表格文字与数值（非二进制乱码）", "张承业" in xtxt and "50000" in xtxt and "用途：货款保证金" in xtxt and "PK" not in xtxt[:10], xtxt[:80])
+rx_zip = c.post(f"/api/cases/{cid}/materials", headers=Ha, data={"name": "压缩包"}, files={"file": ("证据.zip", b"PK\x03\x04\xff\xfe")})
+ok("zip 等不支持格式返回 400 明确提示（不静默存乱码）", rx_zip.status_code == 400 and "暂不支持" in rx_zip.text, f"{rx_zip.status_code} {rx_zip.text[:80]}")
+rx_xls = c.post(f"/api/cases/{cid}/materials", headers=Ha, data={"name": "老表格"}, files={"file": ("老表.xls", b"\xd0\xcf\x11\xe0")})
+ok("老版 .xls 给出转换格式提示", rx_xls.status_code == 400 and ".xlsx" in rx_xls.text, rx_xls.status_code)
+rhtml = c.post(f"/api/cases/{cid}/materials", headers=Ha, data={"name": "网页材料"}, files={"file": ("催款函.html", "<html><style>p{color:red}</style><body><p>第一段</p><p>第二段</p></body></html>".encode("utf-8"))})
+ok("HTML 上传剥标签且保留段落换行", rhtml.status_code == 200, rhtml.status_code)
+if rhtml.status_code == 200:
+    htxt = c.get(f"/api/cases/{cid}/materials/{rhtml.json()['id']}", headers=Ha).json().get("text", "")
+    ok("HTML 正文无标签样式残留且分段", htxt == "第一段\n第二段", repr(htxt))
+
+# host.docker.internal 仅在显式开启 ALLOW_LOCAL 时允许
+import usercfg as _uc
+os.environ["LAWDOC_MODEL_ALLOW_LOCAL"] = "0"
+r_h1 = c.put("/api/settings/ai", headers=Ha, json={"llm_base_url": "http://host.docker.internal:11434/v1", "llm_model": "qwen"})
+ok("未开 ALLOW_LOCAL 时拦截 host.docker.internal", r_h1.status_code == 400 and "LAWDOC_MODEL_ALLOW_LOCAL" in r_h1.text, r_h1.status_code)
+os.environ["LAWDOC_MODEL_ALLOW_LOCAL"] = "1"
+r_h2 = c.put("/api/settings/ai", headers=Ha, json={"llm_base_url": "http://host.docker.internal:11434/v1", "llm_model": "qwen"})
+ok("开启 ALLOW_LOCAL 后允许 host.docker.internal（供 Docker 连宿主机 Ollama）", r_h2.status_code == 200, r_h2.status_code)
+os.environ["LAWDOC_MODEL_ALLOW_LOCAL"] = "0"
+# 清理该测试产生的 BYOK 配置，避免影响后续用例（此处已是最后一个用例组）
+
 print("\n" + ("SECURITY ALL OK" if not fails else f"FAILED {len(fails)}: {fails}"))
 sys.exit(1 if fails else 0)
