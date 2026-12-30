@@ -1,194 +1,196 @@
-# 法墨 · 法律文书工作台
+# LawDoc · Legal Document Workbench
 
-**诉讼可视化工作台**
+**Litigation visualization workbench**
 
-把案件材料整理成有出处的结构化事实底稿，再用固定模板生成文书、证据目录、大事记、时间轴图和交互式案件看板。支持民事诉讼、行政诉讼、行政复议、仲裁、劳动仲裁、强制执行六类程序；每个用户都可以接入自己的大模型和向量接口（BYOK），也可以不接外部平台、纯本地自托管。
+[English](README.md) | [简体中文](README.zh-CN.md)
 
-![法墨工作台首页](docs/images/01-home.png)
+Turn case materials into a structured fact dossier with traceable sources, then generate pleadings, evidence lists, case chronologies, timelines, and an interactive case board using fixed templates. Supports six procedure types: civil litigation, administrative litigation, administrative reconsideration, arbitration, labor arbitration, and enforcement. Every user can plug in their own LLM and embedding endpoints (BYOK, Bring Your Own Key), or run entirely offline and self-hosted without any external platform.
 
-> 本文所有截图均来自本地实际运行的法墨工作台与构建产物。样例为一份业主撤销权纠纷民事起诉状，**已先脱敏再导入**：原告匿名化为「xx」，被告匿名化为「xx臻品第三届业委会」，其他自然人代称「某甲」至「某辛」，精确到日的日期泛化为旬度表述，案号、身份证号、住址、银行账号等全部剔除；全部底稿与 26 个构建产物经敏感信息扫描零残留。
+![LawDoc workbench home](docs/images/01-home.png)
 
-## 工作流程
+> All screenshots in this README come from an actually running local instance of LawDoc and its real build outputs. The sample case is a civil complaint in a homeowners' committee decision-revocation dispute, **anonymized before import**: plaintiff masked as `xx`, defendant as `xx臻品第三届业委会` (anonymized third session of a homeowners' committee), other natural persons referred to as `某甲`–`某辛` (Person A–H style aliases), exact dates generalized to ten-day periods, and case numbers, national ID numbers, addresses, and bank account numbers removed. All dossier entries and all 26 build artifacts were scanned for sensitive data with zero residual hits. UI screenshots show the workbench's native Chinese interface, which generates Chinese legal documents.
 
-工作台按六个步骤组织案件：
+## Workflow
 
-| 步骤 | 做什么 |
+The workbench is organized into six steps:
+
+| Step | What it does |
 | --- | --- |
-| ① 材料 | 上传 txt / md / csv / xlsx / docx / pdf / html / 图片，或直接粘贴文本；Excel 按行转文本，扫描件与图片走 OCR 识别；随时展开原文核对 |
-| ② 事实 | 用所选大模型抽取事实、当事人、日期、金额与证据出处；生成可筛选、可手工修改的事实底稿 |
-| ③ 争点 · 关系 | 在已有事实基础上提炼诉讼请求、争议焦点（主张与抗辩对照）和法律关系 |
-| ④ 证据 | 按事实里的证据编号自动归并证据清单：证据名称、证明对象、对应事实编号一一对应 |
-| ⑤ 生成文书 | 按固定模板一次性生成 docx / xlsx / svg / pptx / html 等产物；每个版本带 digest 和 `manifest.json`，支持在线预览与整包下载 |
-| ⑥ 案件看板 | 交互式网页看板，含事实、时间线（可分泳道）、时间轴图、对照矩阵、争点对照、法律关系、证据、疑似重复、待审裁决、统计十个页签 |
+| ① Materials | Upload txt / md / csv / xlsx / docx / pdf / html / images, or paste text directly; spreadsheets are converted row by row into text, and scans/images go through OCR; expand the full source text inline at any time |
+| ② Facts | Use the selected LLM to extract facts, parties, dates, amounts, and evidence citations; produces an editable, filterable fact dossier |
+| ③ Issues · Relations | Run a second-pass model analysis over facts to refine claims, disputed issues (claim vs. defense), and legal relationships |
+| ④ Evidence | Automatically group facts by evidence number into an evidence list: evidence name, facts to prove, and linked fact IDs |
+| ⑤ Build documents | Generate docx / xlsx / svg / pptx / html outputs from fixed templates in one run; each version carries a digest and `manifest.json`, with online preview and zip download |
+| ⑥ Case board | Standalone interactive HTML board with ten tabs: Facts, Timeline (with swimlanes), Timeline Chart, Matrix, Issues, Relations, Evidence, Possible Duplicates, Review Queue, and Statistics |
 
-两条底线写进了构建逻辑：
+Two ground rules are baked into the build logic:
 
-- **引文只搬运，不替律师下结论**。抽取的事实标注证据编号和出处位置，系统对引文做原文逐字匹配核验，对不上的标「待核」。当事人信息、法院、落款、页数、质证结论等判断性内容在文书里留白，交给承办人填写。
-- **固定模板，版本可核对**。同一底稿再次生成得到同一 digest；修改任何事实后 digest 随之变化，`manifest.json` 记录输入、输出和工具链哈希，可以回查。
+- **Verbatim citations, no conclusions invented for the lawyer.** Extracted facts carry evidence numbers and source locations, and the system verifies quoted passages by exact substring matching against source text; anything that fails is flagged as unverified. Party details, court name, signature blocks, page counts, and cross-examination conclusions are left blank in generated documents for the handling lawyer to fill in.
+- **Fixed templates, auditable versions.** Building again from the same dossier yields the same digest; editing any fact changes the digest, and `manifest.json` records input hashes, output hashes, and toolchain hashes for traceability.
 
-## 各功能实拍
+## Feature Walkthrough (Live Screenshots)
 
-### 1. 材料导入与原文查看
+### 1. Material Import and Source Viewing
 
-一次拖入多份文件或直接粘贴文字，上传后列出字数。点「原文」就地展开这份材料的完整文本，不必下载再看。
+Drop multiple files at once or paste text directly. After upload, each material shows its character count. Clicking "原文" (Source) expands the full text in place without downloading.
 
-![材料导入与原文查看](docs/images/02-materials.png)
+![Material import and source viewing](docs/images/02-materials.png)
 
-### 2. 自带模型与向量（BYOK）
+### 2. Bring Your Own Model and Embeddings (BYOK)
 
-右上角「模型设置」里填 OpenAI 兼容接口地址、API Key 和模型名即可接入自己的模型（DeepSeek、通义、硅基流动、自建 vLLM / Ollama 等）。向量可以选本地 `bge-small-zh`（离线运行，不需要 Key），也可以换成远程 `/v1/embeddings` 接口。
+Open **Model Settings** ("模型设置") in the top-right corner and enter an OpenAI-compatible base URL, API key, and model name (DeepSeek, Qwen, OpenAI, SiliconFlow, self-hosted vLLM / Ollama / MLX, etc.). For embeddings, choose the built-in local `bge-small-zh` model (runs offline on CPU, no API key needed) or point to your own remote `/v1/embeddings` endpoint.
 
-![模型与向量设置（BYOK）](docs/images/03-byok.png)
+![Model and embedding settings (BYOK)](docs/images/03-byok.png)
 
-- **Key 只存在服务端 SQLite**，前端只回显掩码；把掩码原样传回不会覆盖已存密钥。
-- 选择「我的大模型」后，抽取、争点分析、AI 修订、疑似重复判定全部走自己的接口，**不扣平台算力**。用本地模型服务时把地址指向自己的 OpenAI 兼容端点即可。
-- **SSRF 防护**：接口地址只允许 http/https、不带账号密码；默认拦截 `127.0.0.1`、链路本地 `169.254.x.x` 和云元数据地址，每次请求前复检解析出的 IP。内网私有地址默认放行，确需连本机 `localhost` 时设 `LAWDOC_MODEL_ALLOW_LOCAL=1`。
-- **换向量模型自动重算**：切换向量接口或模型后，后台自动重算该用户名下全部案件的向量；向量按模型标签分开存储，不会混用不同模型的向量。
+- **Keys are stored only in server-side SQLite.** The frontend only receives a masked preview, and submitting the mask back never overwrites the saved key.
+- Selecting **"My LLM"** routes extraction, issue analysis, AI revision, and duplicate-pair judgment through your own endpoint, **consuming zero platform credits**. To use a model on your own machine, point the URL to its OpenAI-compatible endpoint.
+- **SSRF protection:** endpoint URLs must use http/https and contain no embedded credentials. Loopback (`127.0.0.1`, `localhost`) and link-local/cloud metadata addresses (`169.254.x.x`) are blocked by default, and resolved IPs are re-checked before every request. Private LAN addresses are allowed by default. Set `LAWDOC_MODEL_ALLOW_LOCAL=1` if you need to reach `localhost` or `host.docker.internal`.
+- **Automatic re-embedding on model change:** switching the embedding endpoint or model automatically recomputes vectors for all of that user's cases in the background. Vectors are stored per model tag, so different models never get mixed.
 
-### 3. 事实底稿与出处核对
+### 3. Fact Dossier and Source Verification
 
-事实页上方选模型做抽取。下方表格每条事实一行：编号、是否关键、日期（含日期精度：到日 / 到月 / 到年 / 区间）、事项、照录内容、涉及主体、证据编号与条款位置。支持按关键词、主体、类型筛选，也可以只勾「只看关键」。每条事实都能增删改，改完点「保存底稿」落盘。
+Choose a model at the top of the Facts tab to run extraction. Each fact is one row showing: ID, key-fact flag, date (with date precision: day / month / year / range), subject, verbatim content, involved parties, evidence number, and clause location. Filter by keyword, party, or event type, or toggle "key facts only". Every fact can be added, edited, or deleted; click "保存底稿" (Save Dossier) to persist.
 
-![事实底稿表格](docs/images/04-facts.png)
+![Fact dossier table](docs/images/04-facts.png)
 
-点任意一行的「出处」，下方展开对应材料原文卡片，标题标明事实编号、事项、材料编号和定位信息（如下图 `F004 · 公告第三届业委会选举决议 · 出处 M01 第1部分·第一组`），并在原文中把该事实照录内容命中位置用黄色高亮标出，方便逐字核对引文。
+Click **出处 (Source)** on any row to expand the corresponding source text card below. The header shows the fact ID, subject, material ID, and location (for example `F004 · ... · Source M01 Part 1, Group 1`), and highlights the exact matching passage in the source text in yellow so you can verify citations word for word.
 
-![事实出处原文核对](docs/images/05-fact-source.png)
+![Fact source verification](docs/images/05-fact-source.png)
 
-### 4. 诉讼请求与争点对照
+### 4. Claims and Disputed Issues
 
-「争点 · 关系」页把已有事实交给模型做二次推理，补全诉讼请求、争议焦点和法律关系，结果均可人工修改后保存。下方截图是对脱敏样例底稿做真实推理的结果：系统优先对照起诉状「诉讼请求」章节，保留起诉状原文的 **8 项诉讼请求**（剔除事实与理由段落里混入的非诉请句子），主张人对应「xx」；争点分析归纳出 **5 项争议焦点**，与起诉状针对的五组被诉决定一一对应，法律关系归并为 4 条。
+The **Issues · Relations** tab sends existing facts to the model for a second-pass analysis to complete claims, disputed issues, and legal relationships, all editable before saving. The screenshot below shows a real inference result on our anonymized sample dossier: LawDoc scopes claim filtering to the complaint's **"Litigation Claims" (诉讼请求)** section, keeping its exact **8 claims** while filtering out non-claim sentences from the facts-and-reasoning narrative (with `xx` as the claimant); analysis identifies **5 disputed issues**, matching the five groups of challenged committee decisions one-to-one, and consolidates **4 legal relationships**.
 
-![AI 提炼与诉讼请求](docs/images/06-claims.png)
+![AI extraction and litigation claims](docs/images/06-claims.png)
 
-生成的看板里「争点对照」页签把每个争点整理成卡片，包含要件、主张、对方抗辩、待证 / 审查要点和关联的事实编号（如 `F004`–`F022`）。样例只有起诉状单方材料，被告尚未提交抗辩，「对方抗辩」栏如实显示 `—`，正好标出庭前需要针对对方可能抗辩做预案的位置。
+In the generated board, the **Issues** tab organizes each issue into a card: required elements, claim, opposing defense, issues to prove / review focus, and linked fact IDs (e.g., `F004`–`F022`). Our sample has only a unilateral complaint and no defense filing yet, so the defense field honestly displays `—`, highlighting exactly where pre-trial preparation for likely defenses is still needed.
 
-![争点对照看板](docs/images/07-board-issues.png)
+![Issues board](docs/images/07-board-issues.png)
 
-### 5. 证据清单自动归并
+### 5. Automatic Evidence Grouping
 
-不用手工把事实誊进 Excel。「证据」页按事实上的证据编号自动汇总：每项证据编号对应哪些事实编号、证明对象是什么（照录事项）、书证状态如何，一眼看清；证据名称取自对应材料名（本样例材料全部来自同一份起诉状，故名称列均为该材料名）。样例 126 项事实中 94 项带证据编号，共归并出 57 个证据编号；改证据编号或事项回到「事实」页改，清单跟着变。
+No manual copying of facts into spreadsheets. The **Evidence** tab groups facts by evidence number: which fact IDs belong to each number, what fact is to be proved (verbatim subject), and document status. The evidence name comes from the source material name (in this sample all facts came from a single complaint, so the name column consistently shows that material name). Out of 126 facts, 94 carry an evidence number, grouping into 57 distinct evidence numbers. Edit evidence numbers or facts on the Facts tab and the list updates automatically.
 
-![证据清单](docs/images/08-evidence.png)
+![Evidence list](docs/images/08-evidence.png)
 
-### 6. 文书生成与在线预览
+### 6. Document Generation and Online Preview
 
-「生成文书」页勾选需要的产物类型，一次生成。截图演示案件一次出了 26 个文件：起诉状与答辩状事实部分、证据目录与母表、案件大事记（正文与简表 docx / 母表 xlsx）、时间轴图与溯源索引、关系图、统计图、庭审对抗图、课件 PPT 和案件看板。
+On the **Build** tab, select which artifact types you want and generate them in one run. Our sample build produced 26 files: fact sections of complaint and statement of defense, evidence list and master sheet, case chronicle (docx body and summary plus xlsx master), timeline chart and traceability index, legal relations graph, statistics chart, adversarial matrix, presentation deck, and interactive case board.
 
-![生成文书与版本列表](docs/images/09-build.png)
+![Document generation and version list](docs/images/09-build.png)
 
-每个构建版本独立目录保存（外加一份 `manifest.json`），文件名可点「预览」在网页里直接看内容，也可以下载单份原文件或整包 zip。下面是生成的《民事起诉状-事实部分.docx》预览：事实分条列出，每条后面挂 `[原证x·出处位置]`，没有编号的标 `［待补出处］`；当事人、法院和落款处留白待填。
+Each build version is stored in its own directory along with `manifest.json`. Click a filename to preview it in the browser, download an individual original file, or download everything as a zip. Below is the generated `民事起诉状-事实部分.docx` (Fact Section of Civil Complaint) preview: facts are listed chronologically with `[evidence · source]` anchors, and items without a number are marked pending citation; party names, court name, and signature blocks are left blank for the lawyer to complete.
 
-![起诉状事实部分在线预览](docs/images/10-preview-complaint.png)
+![Online preview of complaint fact section](docs/images/10-preview-complaint.png)
 
-《证据目录.docx》同样可以直接预览。证明对象已经按事实填好，来源、形式、页数、册内页码等需要核对原件后才能确定的栏位留白，由律师填。
+`证据目录.docx` (Evidence List) can be previewed the same way. The facts-to-prove column is already filled from dossier facts, while source, form, page count, and bundle page numbers—which must be checked against physical exhibits—are left blank for the lawyer.
 
-![证据目录在线预览](docs/images/11-preview-evidence.png)
+![Online preview of evidence list](docs/images/11-preview-evidence.png)
 
-### 7. 诉讼可视化：交互式看板与分泳道时间线
+### 7. Litigation Visualization: Interactive Board and Party Swimlanes
 
-「案件看板」是一个独立 HTML 文件，内嵌在第六步页面里，也可以新窗口打开或拷给同事用。点击任意事实卡片可查看原文出处，不需要后端服务。
+The **Case Board** is a standalone HTML file embedded in step ⑥, which can also be opened in a new window or sent directly to colleagues. Clicking any fact card shows its source citation without needing a backend server.
 
-时间线页签支持四种视图切换：单一时间轴、按事件类型分泳道、按材料分泳道、按当事人分泳道。下图是按当事人分泳道后的效果——每个主体各占一列（图中可见 `xx臻品第三届业委会`、`某丙`、`某丁` 等主体泳道以及「（未标主体）」列，原告 `xx` 等其余主体列可向右横向滚动查看），每列内按日期排列该主体的事件卡片，各方分别做了什么，横向一对照就清楚。
+The Timeline tab offers four views: single timeline, swimlanes by event type, swimlanes by material, and swimlanes by party. The screenshot below uses **party swimlanes**: each party gets its own column (you can see columns for `xx臻品第三届业委会`, `某丙`, `某丁`, and an "(unassigned party)" lane; lanes for the plaintiff `xx` and others extend further right via horizontal scrolling). Event cards in each column are ordered by date, making side-by-side comparison of what each party did straightforward.
 
-![按当事人分泳道的时间线](docs/images/12-swimlane.png)
+![Timeline grouped by party swimlanes](docs/images/12-swimlane.png)
 
-看板还有对照矩阵、证据索引、疑似重复核对（先用向量找相似事实对，再用模型逐对判断是否同一事实）和人工待审裁决。统计页签展示事件类型分布、证据编号覆盖率、各主体涉及事实数，以及抽取时模型标注的不确定事项，用来找证据链缺口。
+The board also includes a matrix view, evidence index, possible-duplicate review (first finds similar fact pairs with embeddings, then asks the model whether each pair is the same fact), and a manual review queue. The Statistics tab shows event-type distribution, evidence-number coverage, fact counts per party, and uncertainties flagged by the model during extraction to help spot gaps in the chain of evidence.
 
-![统计与证据缺口](docs/images/16-board-stats.png)
+![Statistics and evidence gaps](docs/images/16-board-stats.png)
 
-### 8. 诉讼可视化：时间轴摘要与重画
+### 8. Litigation Visualization: Timeline Summary and Redrawn Timeline
 
-除了看板里的交互视图，还会同时生成可以直接插进文档或演示的静态时间轴图（SVG / PNG / PPTX / VSDX / drawio）。
+Alongside interactive views in the board, LawDoc generates static timeline charts (SVG / PNG / PPTX / VSDX / drawio) ready to drop into documents or slides.
 
-**时间轴摘要图**按关键事实优先、时间均匀分布抽取节点，双栏排布，避免一页塞不下全部事件（样例 126 项事实选取 24 个节点）；放不下的其余事实全部列在配套的《时间轴-溯源索引.docx》附录里，不漏项。
+The **Timeline Summary** picks nodes prioritizing key facts and spacing them evenly over time, arranged in two columns to fit on one page (the sample's 126 facts are condensed into 24 nodes); all remaining facts are listed in full in the appendix of the companion `时间轴-溯源索引.docx` (Traceability Index) so nothing is dropped.
 
-![时间轴摘要图](docs/images/13-timeline-summary.png)
+![Timeline summary chart](docs/images/13-timeline-summary.png)
 
-**时间轴重画**提供三种风格（在「生成文书」页选择）：
+**Timeline Redraw** offers three styles (selected on the Build tab):
 
-- **白描**：纯黑白线稿，不依赖色彩表达重点，适合打印随卷提交或黑白复印；
-- **墨红**：灰底卡片，仅一处深红标出最关键事件；
-- **简蓝**：蓝调点阵风格，适合内部汇报和讲课。
+- **Mono (白描):** pure black-and-white line drawing that does not rely on color to convey emphasis—ideal for filing with court bundles or photocopying;
+- **Ink & Red (墨红):** gray cards with a single deep-red accent marking one key event;
+- **Clean Blue (简蓝):** blue-toned dot-grid style suited to internal briefings and presentations.
 
-下面左边是白描，右边是墨红（均直接取构建产物原图）。图上文字只来自底稿事实的事项，不做改写；重画取按日期排序前 20 项事实绘制，深红仅标一处重点事件，完整清单同样可在《时间轴-溯源索引.docx》核对。
+Left: Mono. Right: Ink & Red (both are unmodified build outputs). Text on the chart comes verbatim from fact subjects without rewriting; the redraw takes the first 20 date-ordered facts, marks a single deep-red highlight, and the complete fact list is always available in the companion Traceability Index docx.
 
 <p>
-  <img src="docs/images/14-redraw-mono.png" alt="白描风格时间轴重画" width="49%">
-  <img src="docs/images/15-redraw-mohong.png" alt="墨红风格时间轴重画" width="49%">
+  <img src="docs/images/14-redraw-mono.png" alt="Mono style timeline redraw" width="49%">
+  <img src="docs/images/15-redraw-mohong.png" alt="Ink and red style timeline redraw" width="49%">
 </p>
 
-## 命令行与可复现构建
+## CLI and Reproducible Builds
 
-Web 工作台之外，仓库也带一个命令行工具 `bin/lawdoc`，把同一套固定模板包装成构建目录：
+Besides the web workbench, the repository ships a CLI (`bin/lawdoc`) wrapping the same fixed templates:
 
 ```bash
-bin/lawdoc init cases/某案                  # 建案件目录（lawdoc.yaml + 示例 casefile.json）
-bin/lawdoc build cases/某案                 # 全量构建
-bin/lawdoc build cases/某案 --templates evidence,complaint   # 只出指定模板
-bin/lawdoc verify cases/某案/build/某案-<digest>              # 校验产物哈希与 manifest
+bin/lawdoc init cases/demo-case                      # Create case directory (lawdoc.yaml + sample casefile.json)
+bin/lawdoc build cases/demo-case                     # Full build
+bin/lawdoc build cases/demo-case --templates evidence,complaint   # Build selected templates only
+bin/lawdoc verify cases/demo-case/build/demo-case-<digest>        # Verify artifact hashes and manifest
 ```
 
-`lawdoc.yaml` 示例：
+Sample `lawdoc.yaml`:
 
 ```yaml
 name: demo-case
-epoch: 2026-01-01T00:00:00Z     # 固定构建时间（SOURCE_DATE_EPOCH）
+epoch: 2026-01-01T00:00:00Z     # Fixed build timestamp (SOURCE_DATE_EPOCH)
 formats: word,excel,brief
 templates: chronicle,evidence,complaint,timeline,board
 ```
 
-前置说明：CLI 不依赖大模型接口，激活上面的 `.venv` 即可运行。`chronicle` 的 Word 交付版由上游脚本调用 Node.js 渲染，还需要 `docx` npm 包：若要 Word 大事记，请先安装 Node.js 并在仓库根目录执行 `npm install --no-save docx`；不装会自动改出同内容的 `案件大事记.md`（其余产物照常），`bin/lawdoc build` 的 JSON 报告 `warnings` 也会写明原因。
+Prerequisites: the CLI does not call any LLM API—activate `.venv` as described below and run it. The Word version of `chronicle` is rendered via Node.js by an upstream script and requires the `docx` npm package: to get the Word chronicle, install Node.js and run `npm install --no-save docx` in the repo root. Without it, LawDoc automatically produces an equivalent `案件大事记.md` instead (all other outputs still build normally), and the `warnings` field in `bin/lawdoc build`'s JSON report explains why.
 
-| template | 主要产物 | 输入 |
+| Template | Main outputs | Input |
 | --- | --- | --- |
-| `chronicle` | 案件大事记 Word docx（需 Node.js + npm docx，缺则自动改出同名 md）/ 母表 xlsx / 简表 SVG | `casefile.json` |
-| `evidence` | 证据目录 docx / 母表 xlsx | `evidence.json`（可选，缺则从 facts 派生） |
-| `complaint` | 起诉状事实部分 docx（带证据锚点） | `casefile.json` |
-| `timeline` | 时间轴 svg | `casefile.json` |
-| `board` | 案件看板 html / 数据 json | `casefile.json` |
+| `chronicle` | Case chronicle Word docx (needs Node.js + npm docx; falls back to `.md` otherwise) / master xlsx / summary SVG | `casefile.json` |
+| `evidence` | Evidence list docx / master xlsx | `evidence.json` (optional; derived from facts if omitted) |
+| `complaint` | Complaint fact-section docx (with evidence anchors) | `casefile.json` |
+| `timeline` | Timeline svg | `casefile.json` |
+| `board` | Interactive case board html / data json | `casefile.json` |
 
-可复现靠三件事做到：
+Reproducibility relies on three mechanisms:
 
-1. 固定 `TZ=UTC`、`PYTHONHASHSEED=0` 和 `lawdoc.yaml` 里的 `epoch`；docx / xlsx 的 ZIP 条目排序、时间戳和 `docProps/core.xml` 里的创建修改时间统一归一化，正文 XML 不动（见 `tools/ooxml_normalize.py`）。
-2. digest 取输入哈希、输出哈希、工具链版本、模板列表和 epoch 的规范化 JSON 的 sha256；同一输入在同一工具链下连跑两次 digest 一致，换 digest 就说明内容有变化。
-3. 构建结束输出「待确认清单」并写进 `build-report.json`：证据目录缺页数声明、起诉状残留空白处、缺证据编号的事实都会列出来提醒，不静默放过。
+1. Pinned `TZ=UTC`, `PYTHONHASHSEED=0`, and `epoch` in `lawdoc.yaml`; ZIP entry order, timestamps, and `docProps/core.xml` created/modified times inside docx/xlsx files are normalized without touching body XML (`tools/ooxml_normalize.py`).
+2. The digest is the sha256 of canonical JSON covering input hashes, output hashes, toolchain versions, template list, and epoch. Two consecutive builds with identical input on the same toolchain produce the same digest; a different digest signals a content change.
+3. Every build emits a "to-confirm checklist" into `build-report.json`: missing page-count declarations in the evidence list, remaining blanks in pleadings, and facts lacking evidence numbers are flagged instead of silently passed through.
 
-## 自托管部署
+## Self-Hosted Deployment
 
-### 方式一：Docker Compose（推荐）
+### Option 1: Docker Compose (Recommended)
 
-代码里自带的 `studio/docker-compose.yml` 把服务映射在宿主机 `127.0.0.1:3120`：
+The bundled `studio/docker-compose.yml` binds the service to `127.0.0.1:3120` on the host:
 
 ```bash
 cd studio
 
-# 按需写一份 studio/.env（compose 从这里读变量替换）：
+# Optional: create studio/.env for compose variable substitution:
 cat > .env <<'EOF'
-# 纯自托管可设 0，避免扫描件 OCR 按页扣本地算力（BYOK 调用本身始终不扣算力）
+# Set to 0 for pure self-hosting so scanned-page OCR does not consume local credits (BYOK itself never consumes credits)
 LAWDOC_OCR_PRICE=0
-# 公开部署时设为 0 可关闭自助注册（默认 1 开放注册，首个注册的账号为管理员）
+# Set to 0 on public deployments to disable self-service registration (default 1; first registered user becomes admin)
 LAWDOC_ALLOW_REGISTER=1
 EOF
 
 docker compose up -d --build
 ```
 
-打开 `http://127.0.0.1:3120`，默认显示**账号密码**登录/注册页，第一个注册的账号自动成为管理员。
+Open `http://127.0.0.1:3120`. You will see an **account & password** login/registration page; the first registered account automatically becomes administrator.
 
-**大模型完全由你自己设置**：仓库默认不预置任何外部模型网关（`LAWDOC_MODEL_BASE_URL` 默认留空、不往数据库里塞模型，外部扫码登录/计费集成也默认关闭）。登录后点右上角 **「模型设置」**，填入任意 OpenAI 兼容接口（DeepSeek、OpenAI、通义、本地 Ollama / vLLM / MLX 等）的接口地址、API Key 和模型名即可开始抽取与分析；BYOK 调用走你自己的额度，不扣站内算力。向量默认用本地内置的中文向量模型，也可在「模型设置」里改成你自己的远程向量接口。
+**Models are configured entirely by you.** The repository ships with no preset external model gateway by default (`LAWDOC_MODEL_BASE_URL` is empty, nothing is pre-seeded into the database model table, and external QR-login/billing integration is off). After logging in, click **Model Settings ("模型设置")** in the top-right corner and enter an OpenAI-compatible URL, API key, and model name (DeepSeek, OpenAI, Qwen, local Ollama / vLLM / MLX, etc.). BYOK calls use your own quota and cost no platform credits. Embeddings default to the built-in local Chinese embedding model, or can be switched to your own remote embedding endpoint in Model Settings.
 
-自托管提示：
+Self-hosting notes:
 
-- 如果部署者希望给全站预置一组公共模型供下拉选择，才需要额外设 `LAWDOC_MODEL_BASE_URL` / `LAWDOC_MODEL_API_KEY`；不设就只用「模型设置」里的个人模型。
-- 模型接口跑在宿主机本机（如 Ollama）时：本机 Python 运行填 `http://127.0.0.1:11434/v1`；Docker 运行填 `http://host.docker.internal:11434/v1`（compose 已配 `host-gateway`，Linux/macOS/Windows 均可解析到宿主机）。两种情况都把 `LAWDOC_MODEL_ALLOW_LOCAL=1` 加到对应的 `.env`（默认拦截回环/宿主机网关地址以防 SSRF）；指向局域网地址默认放行。
-- 数据全部落在 `studio/data`（SQLite 数据库、各案材料与构建产物；Docker 内为 `/data`），备份这一个目录即可。
+- Only set `LAWDOC_MODEL_BASE_URL` / `LAWDOC_MODEL_API_KEY` if you, as the operator, want to pre-seed a shared model into the dropdown for all users. Leave them empty to rely solely on each user's personal model in Model Settings.
+- **Connecting to a model running on the host machine (e.g., Ollama):** when running via local Python, use `http://127.0.0.1:11434/v1`; when running via Docker, use `http://host.docker.internal:11434/v1` (compose already configures `host-gateway`, resolving on Linux/macOS/Windows). In both cases add `LAWDOC_MODEL_ALLOW_LOCAL=1` to your `.env` (loopback/host-gateway addresses are blocked by default against SSRF). LAN addresses are allowed by default.
+- **All data lives in `studio/data`** (SQLite database, case materials, and build outputs; `/data` inside Docker). Backing up that single directory backs up everything.
 
-### 方式二：本机 Python 运行
+### Option 2: Local Python
 
-需要 Python **3.11 及以上**（本仓库测试用 3.14 跑通）。注意 macOS 系统自带 `/usr/bin/python3` 常是 **3.9**，先跑 `python3 --version` 确认 ≥ 3.11；不足则先 `brew install python@3.12`，再用 `python3.12 -m venv .venv`。扫描件默认用随包自带的 RapidOCR 模型做本地识别（首次加载引擎约需几秒到十几秒），扫描 PDF 转图默认走 PyMuPDF；只有设了 `LAWDOC_DISABLE_PYMUPDF=1` 时才需要外部 `pdftoppm`（poppler，`brew install poppler`）。纯自用 BYOK 建议在 `.env` 设 `LAWDOC_OCR_PRICE=0`，避免图片 OCR 消耗注册赠送的本地算力。
+Requires Python **3.11+** (tested on 3.14). Note that macOS's system `/usr/bin/python3` is often **3.9**—check `python3 --version` first. If below 3.11, run `brew install python@3.12` and then use `python3.12 -m venv .venv`. Scanned pages are OCR'd locally with bundled RapidOCR models by default (first engine load takes several seconds), and scanned PDFs are rasterized via PyMuPDF by default. You only need external `pdftoppm` (poppler, `brew install poppler`) if you set `LAWDOC_DISABLE_PYMUPDF=1`. For personal BYOK use, set `LAWDOC_OCR_PRICE=0` in `.env` so image OCR does not use up the registration starter credits.
 
-> **注意 `.env` 加载方式**：Docker Compose 会自动读取根目录 `.env`；**本机 Python 运行不会自动读 `.env`**，必须按下面命令先把 `.env` 里的变量导入当前 shell，否则里面写的 `LAWDOC_OCR_PRICE`、`LAWDOC_MODEL_ALLOW_LOCAL` 等不会生效。
+> **Note on `.env` loading:** Docker Compose reads root `.env` automatically, whereas **local Python execution does not**. You must source `.env` into your shell as shown below, or variables like `LAWDOC_OCR_PRICE` and `LAWDOC_MODEL_ALLOW_LOCAL` will not take effect.
 
 ```bash
 [ -f .env ] || cp .env.example .env
@@ -199,68 +201,68 @@ pip install -r studio/requirements.txt
 uvicorn main:app --app-dir studio --host 127.0.0.1 --port 3120
 ```
 
-### 常用环境变量
+### Common Environment Variables
 
-完整示例见根目录 `.env.example`（`.env` 已加入 `.gitignore` 和 `.dockerignore`，不会进版本库或镜像层）。
+See `.env.example` in the repository root for the full list (`.env` is in both `.gitignore` and `.dockerignore`, so it never enters git history or image layers).
 
-| 变量 | 默认 | 说明 |
+| Variable | Default | Description |
 | --- | --- | --- |
-| `LAWDOC_STUDIO_DATA` | 本机 `studio/data`，容器内 `/data` | 数据目录：SQLite、材料、底稿与产物 |
-| `LAWDOC_MODEL_BASE_URL` / `LAWDOC_MODEL_API_KEY` | 空 | 可选：为全站预置公共模型表；默认留空则不预置任何外部模型，只用用户自己设置的模型 |
-| `LAWDOC_ALLOW_REGISTER` | `1` | 设为 `0` 关闭自助注册（已注册用户仍可正常登录） |
-| `LAWDOC_EASYAI_API` | 空 | 可选：外部网关登录/计费集成；默认留空即关闭，登录页只显示账号密码 |
-| `LAWDOC_MODEL_ALLOW_LOCAL` | `0` | 设为 `1` 才允许 BYOK 接口指向 `127.0.0.1` / `localhost`（本机跑 Ollama / vLLM 时打开） |
-| `LAWDOC_MODEL_ALLOW_PRIVATE` | `1` | 是否允许指向内网私有地址（`192.168.x` / `10.x` 等） |
-| `LAWDOC_OCR_PRICE` | `1` | OCR 每页扣费算力单价；自托管设 `0` |
-| `LAWDOC_DISABLE_PYMUPDF` | `0` | 设为 `1` 禁用 PyMuPDF，扫描件改走外部 `pdftoppm`（闭源商业许可部署注意项） |
-| `LAWDOC_EMBED_MODE` | `local` | 全局默认向量模式 `local` 或 `remote`，用户可在设置里覆盖 |
-| `LAWDOC_LLM_TIMEOUT` / `LAWDOC_LLM_RETRIES` | `900` / `1` | 大模型单次读超时（秒）与超时重试次数 |
-| `LAWDOC_MAX_TOKENS` / `LAWDOC_CHUNK_CHARS` | `16000` / `5000` | 单次抽取最大输出 token 与单块材料字数；本地小模型输出容易被截断时可把 chunk 调小（如 `2500`） |
+| `LAWDOC_STUDIO_DATA` | `studio/data` locally, `/data` in container | Data directory: SQLite, materials, dossiers, and build outputs |
+| `LAWDOC_MODEL_BASE_URL` / `LAWDOC_MODEL_API_KEY` | Empty | Optional: pre-seed a shared site-wide model; leave empty to use only user-configured BYOK models |
+| `LAWDOC_ALLOW_REGISTER` | `1` | Set to `0` to disable self-service registration (existing users can still log in) |
+| `LAWDOC_EASYAI_API` | Empty | Optional: external gateway login/billing integration; disabled when empty, login page shows account/password only |
+| `LAWDOC_MODEL_ALLOW_LOCAL` | `0` | Set to `1` to allow BYOK endpoints on `127.0.0.1` / `localhost` / `host.docker.internal` (enable when running Ollama/vLLM on your own machine) |
+| `LAWDOC_MODEL_ALLOW_PRIVATE` | `1` | Whether to allow private LAN addresses (`192.168.x`, `10.x`, etc.) |
+| `LAWDOC_OCR_PRICE` | `1` | Credits charged per OCR page; set `0` for self-hosting |
+| `LAWDOC_DISABLE_PYMUPDF` | `0` | Set to `1` to disable PyMuPDF and rasterize scans with external `pdftoppm` (relevant for closed-source commercial deployments) |
+| `LAWDOC_EMBED_MODE` | `local` | Global default embedding mode: `local` or `remote`; users can override in settings |
+| `LAWDOC_LLM_TIMEOUT` / `LAWDOC_LLM_RETRIES` | `900` / `1` | Per-call LLM read timeout (seconds) and retry count on timeout |
+| `LAWDOC_MAX_TOKENS` / `LAWDOC_CHUNK_CHARS` | `16000` / `5000` | Max output tokens per extraction call and chunk size in characters; lower chunk size (e.g., `2500`) if a small local model truncates output |
 
-## 目录结构
+## Repository Layout
 
 ```text
-studio/                    Web 工作台后端与前端（FastAPI 单页应用）
-  vendor/                  运行时直接调用的重画与时间轴脚本
-  docgen.py                按案件类型划分的固定文书模板
-  usercfg.py               用户自带模型 / 向量配置与安全校验
-  vectors.py / embed.py    本地或远程向量计算与按标签隔离存储
-bin/lawdoc                 命令行入口（version / init / build / verify）
-tools/                     CLI 固定模板生成器与 OOXML 归一化
-upstream/                  构建与来源核对用到的第三方源码（MIT），已剔除不影响运行的宣传配图
-tests/                     本地与端到端回归测试
-docs/                      许可说明、存储说明与本 README 的截图
-NOTICE / PROVENANCE.md     第三方代码版权声明与来源台账
+studio/                    Web workbench backend and frontend (FastAPI single-page app)
+  vendor/                  Redraw and timeline scripts invoked at runtime
+  docgen.py                Fixed document templates by procedure type
+  usercfg.py               User-supplied model / embedding config and security validation
+  vectors.py / embed.py    Local or remote embedding computation and tag-isolated storage
+bin/lawdoc                 CLI entry point (version / init / build / verify)
+tools/                     CLI fixed-template generators and OOXML normalization
+upstream/                  Third-party sources used in building and provenance checks (MIT)
+tests/                     Local and end-to-end regression tests
+docs/                      Licensing notes, storage notes, and README screenshots
+NOTICE / PROVENANCE.md     Third-party copyright notices and provenance ledger
 ```
 
-## 测试
+## Tests
 
-测试使用本地假模型（`LAWDOC_LLM_MOCK`）或本地模拟服务运行，不消耗真实模型额度；用到的案件夹具全部是仓库自带的纯虚构数据（`tests/fixtures/sample_case/`），不依赖任何外部目录：
+Tests run against a local fake model (`LAWDOC_LLM_MOCK`) or local mock servers, consuming zero real model quota. Test fixtures (`tests/fixtures/sample_case/`) are fictional data bundled in the repository and require no external directories:
 
 ```bash
-python tests/byok_local.py          # BYOK 配置、密钥掩码、SSRF 校验、优先级与向量隔离
-python tests/security_local.py      # 默认不预置模型、未登录拦截、产物下载属主隔离、关闭注册开关
-python tests/chat_edit_local.py     # 底稿 AI 修订链路
-python tests/extract_guards.py      # 抽取截断保护与重试
-python tests/theme_anchor.py        # 前端样式与锚点检查
-python tests/local_auth_mock.py     # 本地注册登录与算力计费/权限边界
-python tests/mock_studio_regression.py  # 全链路 mock 回归
-python tests/preview_local.py       # 产物在线预览（docx/xlsx/pptx/svg/png/html/json）
-python tests/new_features_local.py  # 全套文书生成、统计图、重画三风格、裁决落库
-python tests/vectors_local.py       # 本地向量检索与定位
-node tests/byok_ui_local.js         # 无头 Chrome BYOK 界面端到端检查（需 Node 与本机 Chrome/Chromium）
+python tests/byok_local.py              # BYOK config, key masking, SSRF validation, precedence, vector isolation
+python tests/security_local.py          # No default model pre-seeding, auth guards, owner-isolated downloads, signup toggle
+python tests/chat_edit_local.py         # AI revision flow on dossier
+python tests/extract_guards.py          # Truncation guards, retries, JSON recovery, and merge rules
+python tests/theme_anchor.py            # Frontend style and anchor checks
+python tests/local_auth_mock.py         # Local signup/login and credit/permission boundaries
+python tests/mock_studio_regression.py  # Full-chain mock regression
+python tests/preview_local.py           # Online artifact preview (docx/xlsx/pptx/svg/png/html/json)
+python tests/new_features_local.py      # Document suite, stats chart, three redraw styles, review persistence
+python tests/vectors_local.py           # Local vector search and location
+node tests/byok_ui_local.js             # Headless Chrome BYOK UI end-to-end check (requires Node + local Chrome/Chromium)
 ```
 
-更多说明见 `tests/README.md`。
+See `tests/README.md` for more details.
 
-## 许可证、商标与贡献
+## License, Trademark, and Contributing
 
-本项目自有代码采用**双许可**：
+The project's own code is **dual-licensed**:
 
-- **AGPL-3.0**（见 `LICENSE`）：个人学习、研究、内部使用以及遵守 AGPL 义务的开源使用均免费。修改后通过网络向他人提供服务的，需按 AGPL 第 13 条向这些用户提供对应源代码。
-- **商业许可**（见 `COMMERCIAL_LICENSE.md`）：需要闭源集成、闭源二次分发，或在不公开自身源代码的前提下对外提供 SaaS 服务，请购买单独商业许可。联系邮箱：`youyijia@agentmail.to`。
+- **AGPL-3.0** (see `LICENSE`): free for personal study, research, internal use, and open-source use under AGPL obligations. If you modify LawDoc and provide it as a network service to others, you must offer them the corresponding source code under AGPL Section 13.
+- **Commercial license** (see `COMMERCIAL_LICENSE.md`): for closed-source integration, closed-source redistribution, or offering SaaS services without releasing your own source code, please purchase a separate commercial license. Contact: `youyijia@agentmail.to`.
 
-第三方组件：仓库中包含若干 MIT 许可的第三方排版与校验脚本（见 `NOTICE`、`PROVENANCE.md` 及 `upstream/`、`studio/vendor/` 下的 `LICENSE`），其原始版权声明依 MIT 条款保留。默认本地向量模型为 `bge-small-zh`（BAAI，MIT）。
+**Third-party components:** the repository includes MIT-licensed layout and verification scripts (see `NOTICE`, `PROVENANCE.md`, and `LICENSE` files under `upstream/` and `studio/vendor/`). Their original copyright notices are retained per MIT terms. The default local embedding model is `bge-small-zh` (BAAI, MIT).
 
-**商标**：「lawdoc」「法墨」名称与标识不随代码许可授权用于商业推广，fork 分发请改名。
-**贡献**：提交 Pull Request 即视为同意 `CLA.md`（允许项目以 AGPL 与商业双许可形式分发贡献）。完整说明见 `docs/licensing.md`。
+**Trademark:** the names and logos "LawDoc" and "法墨" are not licensed with the code for commercial promotion. Please rename your fork when redistributing.
+**Contributing:** submitting a Pull Request signifies agreement to `CLA.md` (allowing the project to distribute contributions under both AGPL and commercial licenses). See `docs/licensing.md` for full details. Note that the generated legal documents are working drafts intended for review by a qualified legal professional, not legal advice.
